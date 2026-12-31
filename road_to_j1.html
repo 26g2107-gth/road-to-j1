@@ -1,0 +1,2716 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROAD TO J1 - サッカークラブ経営シミュレーション</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --club-primary: #10b981;
+      --club-secondary: #ffffff;
+      --bg-dark: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* ピッチ背景（フォーメーション画面用） */
+    .pitch-bg {
+      background: repeating-linear-gradient(
+        0deg,
+        #065f46 0px,
+        #065f46 32px,
+        #047857 32px,
+        #047857 64px
+      );
+      position: relative;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .pitch-line-h {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .pitch-circle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 72px;
+      height: 72px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .pitch-box-top {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 52%;
+      height: 16%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top: none;
+      transform: translateX(-50%);
+    }
+
+    .pitch-box-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 52%;
+      height: 16%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-bottom: none;
+      transform: translateX(-50%);
+    }
+
+    /* ゲーム用ボタンスタイル */
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      transition: all 0.15s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+    }
+
+    .club-accent-border {
+      border-color: var(--club-primary);
+    }
+    .club-accent-bg {
+      background-color: var(--club-primary);
+    }
+
+    /* ゴールフラッシュアニメーション */
+    @keyframes goalFlash {
+      0% { opacity: 0; transform: scale(0.7); }
+      15% { opacity: 1; transform: scale(1.08); }
+      80% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.1); }
+    }
+    .animate-goal {
+      animation: goalFlash 1.8s ease-out forwards;
+    }
+
+    /* 紙吹雪アニメーション */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0.2; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 14px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    /* トースト通知 */
+    @keyframes toastIn {
+      from { transform: translateY(-16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-item {
+      animation: toastIn 0.25s ease-out;
+    }
+
+    /* 2D試合キャンバス */
+    #matchCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- トースト通知コンテナ -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- 確認・汎用モーダル -->
+  <div id="confirmModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="text-lg font-bold text-white mb-2">確認</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">キャンセル</button>
+        <button id="confirmOkBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クラブ設立画面（初回起動時） -->
+  <div id="setupScreen" class="fixed inset-0 z-[70] hidden overflow-y-auto bg-[#0b1120] p-4 sm:p-8">
+    <div class="max-w-3xl mx-auto my-4 bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-6 pb-4 border-b border-slate-800">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold tracking-wider mb-2">NEW CLUB FOUNDING</span>
+          <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">ROAD TO J1 <span class="text-emerald-400">クラブ設立</span></h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">都道府県リーグから日本最高峰・J1リーグ制覇を目指す物語を始めよう。</p>
+        </div>
+        <button id="randomSetupBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-amber-400 flex items-center gap-2 transition">
+          <span>🎲</span> ランダム生成
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- エンブレムプレビュー -->
+        <div class="md:col-span-5 flex flex-col items-center justify-center bg-slate-950/70 border border-slate-800 rounded-2xl p-6">
+          <div id="setupEmblemPreview" class="w-36 h-36 flex items-center justify-center mb-4"></div>
+          <div id="setupClubNamePreview" class="text-xl font-black text-white text-center">FC 京都ユナイテッド</div>
+          <div id="setupPrefPreview" class="text-xs text-emerald-400 font-semibold mt-1">京都府リーグ 所属予定</div>
+          <div class="mt-4 w-full grid grid-cols-3 gap-2 text-center text-[11px] bg-slate-900 rounded-xl p-3 border border-slate-800">
+            <div>
+              <div class="text-slate-400">初期資金</div>
+              <div class="font-bold text-amber-400 tabular-nums">500万円</div>
+            </div>
+            <div>
+              <div class="text-slate-400">サポーター</div>
+              <div class="font-bold text-emerald-400 tabular-nums">120人</div>
+            </div>
+            <div>
+              <div class="text-slate-400">目標</div>
+              <div class="font-bold text-white">J1優勝</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 入力フォーム -->
+        <div class="md:col-span-7 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1.5">ホームタウン（都道府県）</label>
+            <select id="setupPrefecture" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1.5">クラブ名</label>
+            <input id="setupClubName" type="text" maxlength="16" placeholder="例: FC 渋谷ユナイテッド" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1.5">メインカラー</label>
+              <div id="primaryColorPicker" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1.5">サブカラー</label>
+              <div id="secondaryColorPicker" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1.5">エンブレム形状</label>
+              <select id="setupShape" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <option value="shield">クラシック盾型</option>
+                <option value="circle">モダン円形</option>
+                <option value="hex">六角形クレスト</option>
+                <option value="diamond">ダイヤモンド型</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-1.5">デザイン模様</label>
+              <select id="setupPattern" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <option value="stripe">縦ストライプ</option>
+                <option value="sash">斜めタスキ</option>
+                <option value="half">ツートン分割</option>
+                <option value="hoop">横ボーダー</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="startClubBtn" class="w-full btn-primary text-white font-black py-3.5 rounded-2xl text-base tracking-wide mt-2">
+            ⚽ このクラブでJ1を目指す！
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- シーズン総括＆昇格セレモニーモーダル -->
+  <div id="seasonEndModal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="bg-slate-900 border-2 border-amber-500/50 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl my-auto">
+      <div class="text-center mb-5">
+        <div id="seasonEndBadge" class="inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-2 bg-amber-500/20 text-amber-400">SEASON SUMMARY</div>
+        <h2 id="seasonEndTitle" class="text-2xl sm:text-3xl font-black text-white">シーズン終了！</h2>
+        <p id="seasonEndSubtitle" class="text-sm text-slate-300 mt-1"></p>
+      </div>
+
+      <div id="seasonEndDetails" class="space-y-3 mb-6"></div>
+
+      <button id="nextSeasonBtn" class="w-full btn-gold text-slate-950 font-black py-3.5 rounded-2xl text-base">
+        次のシーズンへ進む →
+      </button>
+    </div>
+  </div>
+
+  <!-- メインアプリレイアウト -->
+  <div id="appLayout" class="flex-1 flex flex-col md:flex-row min-h-screen hidden">
+
+    <!-- PC用左サイドバー -->
+    <aside class="hidden md:flex md:flex-col w-64 bg-[#111827] border-r border-slate-800/90 shrink-0 sticky top-0 h-screen">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-3">
+        <div id="sidebarEmblem" class="w-11 h-11 shrink-0"></div>
+        <div class="min-w-0">
+          <div id="sidebarClubName" class="font-black text-sm text-white truncate">クラブ名</div>
+          <div id="sidebarLeagueBadge" class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 mt-0.5">都道府県リーグ</div>
+        </div>
+      </div>
+
+      <nav id="desktopNav" class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <!-- JSで生成 -->
+      </nav>
+
+      <div class="p-3 border-t border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-400 px-2">
+          <span>サウンド効果音</span>
+          <button id="soundToggleDesktop" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">🔊 ON</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="manualSaveBtn" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-400 transition">💾 保存</button>
+          <button id="resetGameBtn" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 text-xs font-bold text-rose-400 transition">🗑️ 初期化</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右側メインエリア -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+      <!-- 上部ステータスバー -->
+      <header class="sticky top-0 z-30 bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-800 px-3 sm:px-6 py-2.5">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="mobileEmblem" class="w-8 h-8 md:hidden shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="topClubName" class="font-black text-sm sm:text-base text-white truncate md:hidden">クラブ名</span>
+                <span id="topSeasonRound" class="text-xs sm:text-sm font-black text-amber-400 tabular-nums bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-lg">1年目 / 第1節</span>
+                <span id="topLeagueName" class="hidden sm:inline-block text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">都道府県リーグ</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+            <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-xl">
+              <span class="text-amber-400">💰</span>
+              <span id="topFunds" class="font-black text-white tabular-nums">500万</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-xl">
+              <span class="text-emerald-400">👥</span>
+              <span id="topSupporters" class="font-black text-white tabular-nums">120</span>
+            </div>
+            <button id="soundToggleMobile" class="md:hidden p-1.5 rounded-lg bg-slate-800 text-xs">🔊</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- タブコンテンツ領域 -->
+      <main id="mainContent" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-6">
+        <!-- JSでアクティブタブを描画 -->
+      </main>
+    </div>
+
+    <!-- スマホ用下部ナビゲーション -->
+    <nav id="mobileNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#111827]/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-6 px-1 py-1.5">
+      <!-- JSで生成 -->
+    </nav>
+  </div>
+
+  <!-- 試合シミュレーション全画面オーバーレイ -->
+  <div id="matchOverlay" class="fixed inset-0 z-[60] hidden bg-[#0b1120] overflow-y-auto">
+    <div class="max-w-5xl mx-auto p-3 sm:p-5 flex flex-col gap-3 min-h-screen">
+      <!-- スコアボード -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+        <div class="flex items-center justify-between gap-2">
+          <!-- ホーム -->
+          <div class="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <div id="matchHomeEmblem" class="w-9 h-9 sm:w-12 sm:h-12 shrink-0"></div>
+            <div class="min-w-0">
+              <div class="text-[10px] text-emerald-400 font-bold">HOME</div>
+              <div id="matchHomeName" class="font-black text-xs sm:text-base text-white truncate">自クラブ</div>
+            </div>
+          </div>
+
+          <!-- スコア＆時計 -->
+          <div class="text-center px-3 sm:px-6 shrink-0">
+            <div id="matchClock" class="text-xs font-black text-amber-400 tabular-nums mb-0.5">00'</div>
+            <div class="text-2xl sm:text-4xl font-black text-white tabular-nums tracking-wider flex items-center justify-center gap-2">
+              <span id="matchHomeScore">0</span>
+              <span class="text-slate-600 text-xl">-</span>
+              <span id="matchAwayScore">0</span>
+            </div>
+            <div id="matchStatusBadge" class="text-[10px] font-bold text-slate-400 mt-0.5">KICK OFF</div>
+          </div>
+
+          <!-- アウェイ -->
+          <div class="flex items-center justify-end gap-2 sm:gap-3 flex-1 min-w-0 text-right">
+            <div class="min-w-0">
+              <div class="text-[10px] text-sky-400 font-bold">AWAY</div>
+              <div id="matchAwayName" class="font-black text-xs sm:text-base text-white truncate">相手クラブ</div>
+            </div>
+            <div id="matchAwayEmblem" class="w-9 h-9 sm:w-12 sm:h-12 shrink-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2Dピッチ＋ゴール演出 -->
+      <div class="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[420px] bg-emerald-950 rounded-2xl overflow-hidden border-2 border-slate-800 shadow-2xl">
+        <canvas id="matchCanvas"></canvas>
+        <div id="goalBanner" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none bg-black/35">
+          <div class="text-center">
+            <div class="text-4xl sm:text-6xl font-black text-amber-400 drop-shadow-[0_4px_20px_rgba(245,158,11,0.8)] tracking-widest">GOAL!!</div>
+            <div id="goalScorerText" class="text-sm sm:text-lg font-bold text-white bg-black/70 px-4 py-1 rounded-full mt-2 inline-block"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- コントロールパネル（速度・戦術・交代） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- 再生速度＆戦術 -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-400">試合スピード</span>
+            <div class="flex gap-1.5">
+              <button data-speed="1" class="speed-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">1x</button>
+              <button data-speed="2" class="speed-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">2x</button>
+              <button data-speed="4" class="speed-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">4x</button>
+              <button id="matchSkipBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600/20 border border-amber-500/40 text-amber-400 hover:bg-amber-600/30">⏭ スキップ</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800">
+            <span class="text-xs font-bold text-slate-400">戦術メンタリティ</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-mentality="defensive" class="mentality-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">🛡️ 守備的</button>
+              <button data-mentality="balanced" class="mentality-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">⚖️ バランス</button>
+              <button data-mentality="attacking" class="mentality-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">⚔️ 攻撃的</button>
+              <button data-mentality="allout" class="mentality-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">🔥 パワープレー</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <div class="text-xs text-slate-400">選手交代（残り <span id="subsRemainingText" class="text-emerald-400 font-black">3</span> 枠）</div>
+            <button id="openSubPanelBtn" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">🔄 選手交代</button>
+          </div>
+        </div>
+
+        <!-- ライブスタッツ -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-center space-y-2.5">
+          <div class="text-xs font-bold text-slate-400 mb-0.5">ライブスタッツ</div>
+          <div>
+            <div class="flex justify-between text-xs font-bold tabular-nums mb-1">
+              <span id="statHomePoss" class="text-emerald-400">50%</span>
+              <span class="text-slate-400">ポゼッション</span>
+              <span id="statAwayPoss" class="text-sky-400">50%</span>
+            </div>
+            <div class="h-2 bg-slate-800 rounded-full overflow-hidden flex">
+              <div id="barHomePoss" class="bg-emerald-500 transition-all duration-300" style="width: 50%"></div>
+              <div id="barAwayPoss" class="bg-sky-500 transition-all duration-300" style="width: 50%"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 text-center text-xs pt-1">
+            <div id="statHomeShots" class="font-black text-white tabular-nums">0</div>
+            <div class="text-slate-400">シュート</div>
+            <div id="statAwayShots" class="font-black text-white tabular-nums">0</div>
+          </div>
+          <div class="grid grid-cols-3 text-center text-xs">
+            <div id="statHomeOnTarget" class="font-black text-emerald-400 tabular-nums">0</div>
+            <div class="text-slate-400">枠内シュート</div>
+            <div id="statAwayOnTarget" class="font-black text-sky-400 tabular-nums">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 実況ログ＆終了ボタン -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex-1 flex flex-col min-h-[150px]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-400">🎙️ ライブ実況</span>
+          <button id="finishMatchBtn" class="hidden btn-primary px-5 py-2 rounded-xl text-sm font-black text-white">試合結果を確定して戻る →</button>
+        </div>
+        <div id="matchCommentary" class="flex-1 overflow-y-auto max-h-40 space-y-1.5 text-xs sm:text-sm pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 試合中の選手交代モーダル -->
+  <div id="subModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+        <h3 class="font-black text-base text-white">🔄 選手交代（出場選手とベンチ選手を選択）</h3>
+        <button id="closeSubModalBtn" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">閉じる</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto flex-1">
+        <div>
+          <div class="text-xs font-bold text-emerald-400 mb-2">出場中（下げる選手を選択）</div>
+          <div id="subOnPitchList" class="space-y-1.5"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-sky-400 mb-2">ベンチ（投入する選手を選択）</div>
+          <div id="subBenchList" class="space-y-1.5"></div>
+        </div>
+      </div>
+      <div class="pt-3 mt-3 border-t border-slate-800 flex justify-end">
+        <button id="executeSubBtn" disabled class="btn-primary px-5 py-2 rounded-xl text-sm font-bold text-white">交代を実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       ROAD TO J1 - コアデータ定義 & ユーティリティ
+    ========================================================================= */
+
+    const SAVE_KEY = 'road_to_j1_save_v1';
+
+    // 47都道府県
+    const PREFECTURES = [
+      '北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県',
+      '茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県',
+      '新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県',
+      '静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県',
+      '奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県',
+      '徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県',
+      '熊本県','大分県','宮崎県','鹿児島県','沖縄県'
+    ];
+
+    // 6段階リーグピラミッド定義
+    const LEAGUES = [
+      {
+        tier: 0, id: 'pref', name: '都道府県リーグ', short: '都道府県',
+        badgeColor: 'bg-slate-600/30 text-slate-300 border-slate-500/40',
+        baseOvr: 44, prizeWin: 40, prizeTitle: 300, ticketBase: 35,
+        promoSlots: 2, releSlots: 0, nextLicenseStadium: 1,
+        desc: 'アマチュア・地域密着リーグ。まずはここから全国を目指す！'
+      },
+      {
+        tier: 1, id: 'regional', name: '地域リーグ', short: '地域L',
+        badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+        baseOvr: 53, prizeWin: 80, prizeTitle: 600, ticketBase: 70,
+        promoSlots: 2, releSlots: 1, nextLicenseStadium: 1,
+        desc: '全国地域CLを彷彿とさせる強豪揃いの関門。'
+      },
+      {
+        tier: 2, id: 'jfl', name: 'JFL（日本フットボールリーグ）', short: 'JFL',
+        badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        baseOvr: 62, prizeWin: 160, prizeTitle: 1400, ticketBase: 140,
+        promoSlots: 2, releSlots: 1, nextLicenseStadium: 2,
+        desc: 'Jリーグ参入の登竜門。J3昇格にはスタジアムLv2以上が必要。'
+      },
+      {
+        tier: 3, id: 'j3', name: 'J3リーグ', short: 'J3',
+        badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        baseOvr: 70, prizeWin: 320, prizeTitle: 3000, ticketBase: 280,
+        promoSlots: 2, releSlots: 1, nextLicenseStadium: 3,
+        desc: '念願のJリーグ参入・プロ化！J2昇格にはスタジアムLv3以上が必要。'
+      },
+      {
+        tier: 4, id: 'j2', name: 'J2リーグ', short: 'J2',
+        badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+        baseOvr: 77, prizeWin: 650, prizeTitle: 6000, ticketBase: 520,
+        promoSlots: 2, releSlots: 2, nextLicenseStadium: 4,
+        desc: '「魔境」と呼ばれる激しい昇格争い。J1昇格にはスタジアムLv4以上が必要。'
+      },
+      {
+        tier: 5, id: 'j1', name: 'J1リーグ', short: 'J1',
+        badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        baseOvr: 84, prizeWin: 1200, prizeTitle: 15000, ticketBase: 950,
+        promoSlots: 0, releSlots: 2, nextLicenseStadium: 4,
+        desc: '日本サッカー最高峰の舞台。目標は悲願のJ1リーグ優勝！'
+      }
+    ];
+
+    // フォーメーション定義（x: 0-100 左から右, y: 0-100 上から下（上が相手ゴール））
+    const FORMATIONS = {
+      '4-4-2': {
+        name: '4-4-2 バランス',
+        counts: { GK: 1, DF: 4, MF: 4, FW: 2 },
+        slots: [
+          { pos: 'GK', x: 50, y: 89 },
+          { pos: 'DF', x: 16, y: 72 }, { pos: 'DF', x: 38, y: 75 }, { pos: 'DF', x: 62, y: 75 }, { pos: 'DF', x: 84, y: 72 },
+          { pos: 'MF', x: 16, y: 48 }, { pos: 'MF', x: 38, y: 52 }, { pos: 'MF', x: 62, y: 52 }, { pos: 'MF', x: 84, y: 48 },
+          { pos: 'FW', x: 36, y: 22 }, { pos: 'FW', x: 64, y: 22 }
+        ]
+      },
+      '4-3-3': {
+        name: '4-3-3 サイドアタック',
+        counts: { GK: 1, DF: 4, MF: 3, FW: 3 },
+        slots: [
+          { pos: 'GK', x: 50, y: 89 },
+          { pos: 'DF', x: 16, y: 72 }, { pos: 'DF', x: 38, y: 75 }, { pos: 'DF', x: 62, y: 75 }, { pos: 'DF', x: 84, y: 72 },
+          { pos: 'MF', x: 28, y: 50 }, { pos: 'MF', x: 50, y: 55 }, { pos: 'MF', x: 72, y: 50 },
+          { pos: 'FW', x: 20, y: 24 }, { pos: 'FW', x: 50, y: 18 }, { pos: 'FW', x: 80, y: 24 }
+        ]
+      },
+      '3-5-2': {
+        name: '3-5-2 中盤支配',
+        counts: { GK: 1, DF: 3, MF: 5, FW: 2 },
+        slots: [
+          { pos: 'GK', x: 50, y: 89 },
+          { pos: 'DF', x: 24, y: 74 }, { pos: 'DF', x: 50, y: 76 }, { pos: 'DF', x: 76, y: 74 },
+          { pos: 'MF', x: 14, y: 48 }, { pos: 'MF', x: 34, y: 54 }, { pos: 'MF', x: 50, y: 44 }, { pos: 'MF', x: 66, y: 54 }, { pos: 'MF', x: 86, y: 48 },
+          { pos: 'FW', x: 36, y: 21 }, { pos: 'FW', x: 64, y: 21 }
+        ]
+      },
+      '4-2-3-1': {
+        name: '4-2-3-1 モダン',
+        counts: { GK: 1, DF: 4, MF: 5, FW: 1 },
+        slots: [
+          { pos: 'GK', x: 50, y: 89 },
+          { pos: 'DF', x: 16, y: 73 }, { pos: 'DF', x: 38, y: 76 }, { pos: 'DF', x: 62, y: 76 }, { pos: 'DF', x: 84, y: 73 },
+          { pos: 'MF', x: 36, y: 58 }, { pos: 'MF', x: 64, y: 58 },
+          { pos: 'MF', x: 20, y: 38 }, { pos: 'MF', x: 50, y: 36 }, { pos: 'MF', x: 80, y: 38 },
+          { pos: 'FW', x: 50, y: 17 }
+        ]
+      }
+    };
+
+    // 戦術スタイル
+    const TACTICS = {
+      possession: { name: 'ポゼッション', icon: '🎯', atkMod: 1.04, defMod: 1.0, possBonus: 8, desc: 'ボールを保持して主導権を握る（堅守速攻に強い）', beats: 'catenaccio' },
+      counter: { name: 'カウンター', icon: '⚡', atkMod: 1.06, defMod: 0.98, possBonus: -6, desc: '奪って素早く縦へ仕掛ける（ポゼッションに強い）', beats: 'possession' },
+      highpress: { name: 'ハイプレス', icon: '🔥', atkMod: 1.08, defMod: 0.96, possBonus: 4, desc: '前線から激しくプレス（体力消費大・カウンターに強い）', beats: 'counter' },
+      catenaccio: { name: '堅守速攻', icon: '🛡️', atkMod: 0.95, defMod: 1.10, possBonus: -8, desc: '鉄壁の守備から一撃を狙う（ハイプレスに強い）', beats: 'highpress' }
+    };
+
+    // スポンサー定義
+    const SPONSORS = [
+      { id: 'local_shop', name: '地元商店街連合', minTier: 0, perMatch: 60, winBonus: 20, promoBonus: 250, desc: '安定した試合毎の支援金を提供' },
+      { id: 'agri_coop', name: 'みどり農業協同組合', minTier: 0, perMatch: 40, winBonus: 65, promoBonus: 350, desc: '勝利時のボーナスが手厚い契約' },
+      { id: 'tech_ventures', name: 'ネクストテック株式会社', minTier: 1, perMatch: 110, winBonus: 80, promoBonus: 900, desc: '昇格達成時の大型ボーナスが魅力' },
+      { id: 'regional_bank', name: 'みらい地方銀行', minTier: 2, perMatch: 240, winBonus: 120, promoBonus: 1600, desc: 'JFL以上向けの安定大型スポンサー' },
+      { id: 'global_auto', name: 'ヒノモト自動車', minTier: 3, perMatch: 520, winBonus: 260, promoBonus: 3500, desc: 'Jリーグクラブを支える大手メーカー' },
+      { id: 'mega_telecom', name: 'スカイモバイル通信', minTier: 4, perMatch: 980, winBonus: 500, promoBonus: 7000, desc: 'J1/J2トップクラブ向けの超大型契約' }
+    ];
+
+    // 施設アップグレード定義
+    const FACILITIES = {
+      stadium: {
+        name: 'スタジアム', icon: '🏟️', maxLv: 5,
+        costs: [0, 600, 1800, 4500, 11000],
+        labels: ['河川敷グラウンド (500人)', '市営陸上競技場 (3,000人・J3要件)', 'J規格スタジアム (8,000人・J2要件)', '専用サッカースタジアム (18,000人・J1要件)', '最新鋭ドーム型アリーナ (40,000人)'],
+        effect: 'チケット収入UP ＆ Jリーグ昇格ライセンス条件を満たす'
+      },
+      training: {
+        name: '練習場・クラブハウス', icon: '🏋️', maxLv: 5,
+        costs: [0, 450, 1400, 3500, 8500],
+        labels: ['土のグラウンド', '天然芝ピッチ', '最新クラブハウス', '高機能トレーニングセンター', '世界基準ハイパフォーマンス施設'],
+        effect: 'トレーニングによる選手成長率とスタミナ回復効率がUP'
+      },
+      youth: {
+        name: 'ユースアカデミー', icon: '🌱', maxLv: 5,
+        costs: [0, 400, 1200, 3000, 7500],
+        labels: ['地域スクール', 'ジュニアユース', '本格ユース組織', '全国強豪アカデミー', '日本屈指の育成機関'],
+        effect: '毎シーズン終了時に有望な若手選手（無料）がトップ昇格'
+      },
+      pr: {
+        name: '広報・マーケティング', icon: '📣', maxLv: 5,
+        costs: [0, 350, 1000, 2600, 6500],
+        labels: ['SNS手動発信', '地域チラシ＆Web強化', '専任広報チーム', 'メディア戦略室', 'グローバルブランド戦略'],
+        effect: '試合後のサポーター増加数とスポンサー魅力度がUP'
+      }
+    };
+
+    // 日本人名＆外国人名生成パーツ
+    const JP_LAST = ['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','佐々木','山口','松本','井上','木村','林','斎藤','清水','山崎','森','池田','橋本','阿部','石川','山下','中島','石井','小川','前田','岡田','長谷川','藤田','後藤','近藤','村上','遠藤','青木','坂本','斉藤','福田','太田','西村','藤井','金子','岡本','藤本','三浦','中野'];
+    const JP_FIRST = ['翔太','大輝','健太','拓海','蓮','陽翔','悠斗','陸','湊','翼','圭佑','真司','航','薫','優磨','純也','碧','大然','敬斗','俊輔','憲剛','慎司','龍太','海斗','颯太','蒼','樹','直樹','雄太','智也','亮','誠','剛','大地','一樹','隼人','慶太','光','昇','聖也'];
+    const FOREIGN_NAMES = ['L.シルバ','M.オリベイラ','C.フェレイラ','R.サントス','D.コスタ','A.ペレイラ','J.マルチネス','E.ゴメス','K.ムバッペ風','T.ミュラー風','S.キム','H.パク','B.メンデス','G.ロドリゲス','P.ロペス','F.トーレス風','V.ジュニオール','N.デヨング風'];
+
+    // ライバルクラブ名テンプレート（各リーグ7チーム生成用）
+    const RIVAL_POOLS = [
+      ['FC あけぼの','桜ヶ丘SC','リバーサイドFC','グリーンフィールド','ユナイテッド中央','アスレチック南','ブルースターズ','サンライズFC','ポートシティFC','メトロポリタンSC'],
+      ['アルプスFC','瀬戸内ユナイテッド','みちのくSC','東海フォルツァ','九州ブレイズ','北陸ヴァイキング','関西アローズ','関東レジェンズ','信州アルティマ','四国ウェーブ'],
+      ['ホンダロック風SC','ソニー仙台風FC','ラインメール風','ヴェルスパ風','クリアソン風','レイラック風','高知ユナイテッド風','マルヤス風','ヴィアティン風','ブリオベッカ風'].map(n => n.replace('風','')),
+      ['FC 盛岡グリフィン','沼津アスル風','岐阜グリーンズ','相模原ライオンズ','長野パルセイロ風','鳥取ガイナーレ風','琉球ソルジャー','北九州ウェーブ','宮崎サンズ','今治オーシャン'].map(n => n.replace('風','')),
+      ['長崎ヴィクトリア','仙台ベガスター','甲府ヴァンガード','岡山ファジオン','徳島ヴォルテス','山形モンテス','千葉ジェフロン','大宮アルディオン','水戸ホーリーズ','大分トリニタス'],
+      ['横浜マリナーズ','川崎フロンティア','浦和レッドダイヤ','鹿島アントラー','神戸ヴィッセル','広島サンアロー','大阪ガンバード','名古屋グランパス','東京FCブルー','福岡アビスター']
+    ];
+
+    const COLOR_PALETTE = ['#10b981','#ef4444','#3b82f6','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#ffffff','#0f172a'];
+
+    /* =========================================================================
+       Web Audio API サウンドエンジン（外部ファイル不要・ミュート対応）
+    ========================================================================= */
+    const Sound = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playClick() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(320, this.ctx.currentTime + 0.05);
+          gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+        } catch(e) {}
+      },
+      playWhistle(long = false) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const dur = long ? 0.55 : 0.22;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(2650, this.ctx.currentTime);
+          osc.frequency.setValueAtTime(2800, this.ctx.currentTime + 0.06);
+          osc.frequency.setValueAtTime(2600, this.ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(); osc.stop(this.ctx.currentTime + dur);
+        } catch(e) {}
+      },
+      playGoal() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const t = this.ctx.currentTime + i * 0.08;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.11, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(t); osc.stop(t + 0.35);
+          });
+        } catch(e) {}
+      }
+    };
+
+    /* =========================================================================
+       SVGエンブレム自動生成
+    ========================================================================= */
+    function generateEmblemSVG(emblem, size = 48) {
+      const { primary = '#10b981', secondary = '#ffffff', shape = 'shield', pattern = 'stripe' } = emblem || {};
+      const clipId = 'clip_' + Math.random().toString(36).slice(2, 9);
+
+      let pathD = '';
+      if (shape === 'shield') {
+        pathD = 'M50 6 L88 18 V50 C88 73 70 88 50 95 C30 88 12 73 12 50 V18 Z';
+      } else if (shape === 'circle') {
+        pathD = 'M50 7 A43 43 0 1 1 49.9 7 Z';
+      } else if (shape === 'hex') {
+        pathD = 'M50 5 L90 27 V73 L50 95 L10 73 V27 Z';
+      } else {
+        pathD = 'M50 5 L93 50 L50 95 L7 50 Z';
+      }
+
+      let patternMarkup = '';
+      if (pattern === 'stripe') {
+        patternMarkup = `
+          <rect x="0" y="0" width="100" height="100" fill="${primary}" />
+          <rect x="20" y="0" width="14" height="100" fill="${secondary}" opacity="0.85" />
+          <rect x="43" y="0" width="14" height="100" fill="${secondary}" opacity="0.85" />
+          <rect x="66" y="0" width="14" height="100" fill="${secondary}" opacity="0.85" />
+        `;
+      } else if (pattern === 'sash') {
+        patternMarkup = `
+          <rect x="0" y="0" width="100" height="100" fill="${primary}" />
+          <polygon points="0,78 78,0 100,0 100,22 22,100 0,100" fill="${secondary}" opacity="0.9" />
+        `;
+      } else if (pattern === 'half') {
+        patternMarkup = `
+          <rect x="0" y="0" width="50" height="100" fill="${primary}" />
+          <rect x="50" y="0" width="50" height="100" fill="${secondary}" />
+        `;
+      } else {
+        patternMarkup = `
+          <rect x="0" y="0" width="100" height="100" fill="${primary}" />
+          <rect x="0" y="24" width="100" height="16" fill="${secondary}" opacity="0.85" />
+          <rect x="0" y="56" width="100" height="16" fill="${secondary}" opacity="0.85" />
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="w-full h-full drop-shadow-md">
+          <defs>
+            <clipPath id="${clipId}">
+              <path d="${pathD}" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#${clipId})">
+            ${patternMarkup}
+            <path d="M0 0 L100 0 L100 45 Q50 60 0 45 Z" fill="#ffffff" opacity="0.12" />
+          </g>
+          <path d="${pathD}" fill="none" stroke="#f8fafc" stroke-width="4" opacity="0.9" />
+          <circle cx="50" cy="50" r="14" fill="#0f172a" stroke="${secondary}" stroke-width="2.5" opacity="0.92" />
+          <polygon points="50,40 53,47 60,47 54,51 56,58 50,54 44,58 46,51 40,47 47,47" fill="#f59e0b" />
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       ゲーム状態（GameState）と生成ロジック
+    ========================================================================= */
+    let state = null;
+    let activeTab = 'home';
+    let selectedSquadIdx = null; // スカッド画面での入れ替え選択用
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function createPlayer(pos, baseOvr, isForeign = false, ageRange = [18, 32]) {
+      const ovr = Math.max(30, Math.min(96, baseOvr + randInt(-5, 6)));
+      const age = randInt(ageRange[0], ageRange[1]);
+      let atk = ovr, def = ovr, spd = ovr, tec = ovr;
+      if (pos === 'GK') { def = ovr + 5; atk = Math.max(20, ovr - 22); spd = ovr - 8; tec = ovr - 5; }
+      else if (pos === 'DF') { def = ovr + 4; atk = ovr - 8; spd = ovr - 2; tec = ovr - 3; }
+      else if (pos === 'MF') { tec = ovr + 4; spd = ovr + 1; atk = ovr; def = ovr; }
+      else if (pos === 'FW') { atk = ovr + 6; spd = ovr + 3; def = Math.max(25, ovr - 16); tec = ovr + 1; }
+
+      const clamp = v => Math.max(20, Math.min(99, v + randInt(-4, 4)));
+      const name = isForeign ? pick(FOREIGN_NAMES) : (pick(JP_LAST) + ' ' + pick(JP_FIRST));
+      const salary = Math.max(15, Math.round(Math.pow(Math.max(1, ovr - 32), 1.65) * 0.45));
+      const value = Math.round(salary * (age < 24 ? 4.2 : 3.0));
+
+      return {
+        id: 'p_' + Math.random().toString(36).slice(2, 10),
+        name,
+        pos,
+        ovr,
+        age,
+        stamina: 100,
+        form: randInt(1, 5), // 1:絶不調 2:不調 3:普通 4:好調 5:絶好調
+        atk: clamp(atk),
+        def: clamp(def),
+        spd: clamp(spd),
+        tec: clamp(tec),
+        salary, // 年俸（万円）
+        value,  // 移籍金（万円）
+        goals: 0,
+        isForeign
+      };
+    }
+
+    function createInitialSquad(baseOvr) {
+      const positions = [
+        'GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW', // スタメン11
+        'GK','DF','DF','MF','MF','FW' // ベンチ6
+      ];
+      return positions.map((pos, idx) => createPlayer(pos, idx < 11 ? baseOvr : baseOvr - 3, false, [19, 30]));
+    }
+
+    function generateLeagueTeams(tier, userClub) {
+      const league = LEAGUES[tier];
+      const pool = [...RIVAL_POOLS[tier]].sort(() => Math.random() - 0.5).slice(0, 7);
+      const shapes = ['shield', 'circle', 'hex', 'diamond'];
+      const patterns = ['stripe', 'sash', 'half', 'hoop'];
+
+      const teams = [
+        {
+          id: 'user',
+          name: userClub.name,
+          isUser: true,
+          emblem: userClub.emblem,
+          ovr: calcSquadOvr(userClub.squad.slice(0, 11)),
+          p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0,
+          form: []
+        }
+      ];
+
+      pool.forEach((name, idx) => {
+        const c1 = COLOR_PALETTE[(idx * 2 + tier) % (COLOR_PALETTE.length - 2)];
+        const c2 = idx % 2 === 0 ? '#ffffff' : '#0f172a';
+        teams.push({
+          id: `ai_${tier}_${idx}`,
+          name,
+          isUser: false,
+          emblem: { primary: c1, secondary: c2, shape: shapes[idx % 4], pattern: patterns[(idx + tier) % 4] },
+          ovr: league.baseOvr + randInt(-4, 5),
+          p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0,
+          form: [],
+          starPlayer: pick(JP_LAST) + ' ' + pick(JP_FIRST),
+          starGoals: 0
+        });
+      });
+
+      return teams;
+    }
+
+    // 8チーム総当たり（7節）スケジュール生成（サークル法）
+    function generateFixtures(teams) {
+      const ids = teams.map(t => t.id);
+      const n = ids.length; // 8
+      const rounds = [];
+      const arr = [...ids];
+      for (let r = 0; r < n - 1; r++) {
+        const matches = [];
+        for (let i = 0; i < n / 2; i++) {
+          const home = (r % 2 === 0) ? arr[i] : arr[n - 1 - i];
+          const away = (r % 2 === 0) ? arr[n - 1 - i] : arr[i];
+          matches.push({ home, away, played: false, homeGoals: 0, awayGoals: 0 });
+        }
+        rounds.push(matches);
+        // ローテーション
+        const last = arr.pop();
+        arr.splice(1, 0, last);
+      }
+      return rounds;
+    }
+
+    function generateTransferMarket(tier) {
+      const base = LEAGUES[tier].baseOvr;
+      const list = [];
+      const positions = ['GK','DF','DF','MF','MF','FW','FW','MF'];
+      positions.forEach((pos, idx) => {
+        const isForeign = tier >= 3 && idx >= 6;
+        const ovrBoost = isForeign ? 4 : (idx === 0 ? 1 : randInt(-2, 4));
+        list.push(createPlayer(pos, base + ovrBoost, isForeign, idx < 3 ? [18, 22] : [22, 31]));
+      });
+      return list;
+    }
+
+    function calcSquadOvr(starters) {
+      if (!starters || starters.length === 0) return 40;
+      const sum = starters.reduce((acc, p) => acc + p.ovr, 0);
+      return Math.round(sum / starters.length);
+    }
+
+    function initNewGame(setup) {
+      const squad = createInitialSquad(LEAGUES[0].baseOvr);
+      const club = {
+        name: setup.name,
+        prefecture: setup.prefecture,
+        emblem: {
+          primary: setup.primary,
+          secondary: setup.secondary,
+          shape: setup.shape,
+          pattern: setup.pattern
+        },
+        squad
+      };
+
+      const teams = generateLeagueTeams(0, club);
+      const fixtures = generateFixtures(teams);
+
+      state = {
+        club: {
+          name: club.name,
+          prefecture: club.prefecture,
+          emblem: club.emblem
+        },
+        season: 1,
+        tier: 0,
+        round: 0, // 0〜6（7節）
+        funds: 500, // 万円
+        supporters: 120,
+        formation: '4-4-2',
+        tactic: 'possession',
+        sponsorId: 'local_shop',
+        facilities: { stadium: 1, training: 1, youth: 1, pr: 1 },
+        squad,
+        trainedThisRound: false,
+        scoutedThisRound: false,
+        teams,
+        fixtures,
+        market: generateTransferMarket(0),
+        history: [], // { season, tierName, rank, pts, result, trophy }
+        titles: 0
+      };
+
+      applyClubTheme();
+      saveGame(false);
+    }
+
+    function applyClubTheme() {
+      if (!state) return;
+      document.documentElement.style.setProperty('--club-primary', state.club.emblem.primary);
+      document.documentElement.style.setProperty('--club-secondary', state.club.emblem.secondary);
+    }
+
+    function saveGame(showMsg = true) {
+      if (!state) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        if (showMsg) showToast('セーブデータを保存しました', 'success');
+      } catch (e) {
+        if (showMsg) showToast('保存に失敗しました', 'error');
+      }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        state = JSON.parse(raw);
+        applyClubTheme();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /* =========================================================================
+       UIヘルパー（トースト・確認モーダル・フォーマット）
+    ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        info: 'bg-slate-900/95 border-sky-500/60 text-sky-200'
+      };
+      const icons = { success: '✅', error: '⚠️', warning: '💡', info: 'ℹ️' };
+      const el = document.createElement('div');
+      el.className = `toast-item pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onOk();
+      };
+    }
+
+    function formatMoney(man) {
+      if (man >= 10000) {
+        return (man / 10000).toFixed(2) + '億円';
+      }
+      return man.toLocaleString() + '万円';
+    }
+
+    function getFormArrow(form) {
+      const map = {
+        5: '<span class="text-emerald-400 font-black">↑</span>',
+        4: '<span class="text-teal-400 font-bold">↗</span>',
+        3: '<span class="text-slate-400 font-bold">→</span>',
+        2: '<span class="text-amber-400 font-bold">↘</span>',
+        1: '<span class="text-rose-400 font-black">↓</span>'
+      };
+      return map[form] || map[3];
+    }
+
+    function getPosBadge(pos) {
+      const map = {
+        GK: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        DF: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        MF: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        FW: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+      };
+      return `<span class="inline-block px-1.5 py-0.5 text-[10px] font-black rounded border ${map[pos]}">${pos}</span>`;
+    }
+
+    function getSortedStandings() {
+      return [...state.teams].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const gdA = a.gf - a.ga, gdB = b.gf - b.ga;
+        if (gdB !== gdA) return gdB - gdA;
+        return b.gf - a.gf;
+      });
+    }
+
+    function getGMAdvice() {
+      const starters = state.squad.slice(0, 11);
+      const lowStamina = starters.filter(p => p.stamina < 60).length;
+      const league = LEAGUES[state.tier];
+      const standings = getSortedStandings();
+      const myRank = standings.findIndex(t => t.isUser) + 1;
+
+      if (lowStamina >= 3) {
+        return `スタメンの${lowStamina}人が疲労しています！「トレーニング」で休養を選ぶか、「チーム編成」でベンチ選手と入れ替えましょう。`;
+      }
+      if (state.facilities.stadium < league.nextLicenseStadium && myRank <= 3) {
+        return `昇格圏内ですが、次リーグのクラブライセンスには「スタジアムLv${league.nextLicenseStadium}」が必要です！「経営・施設」で拡張しましょう。`;
+      }
+      if (!state.trainedThisRound && state.round < 7) {
+        return `今節のトレーニングが未実施です！試合前に「トレーニング」を実行して選手の能力を伸ばしましょう。`;
+      }
+      if (state.funds >= 400 && state.market.length > 0) {
+        return `資金に余裕があります。「移籍・スカウト」で戦力補強をして優勝・昇格を確実なものにしましょう！`;
+      }
+      return `現在${myRank}位です。相手との戦力差を見て、試合中の戦術変更や選手交代を活用しましょう！`;
+    }
+
+    /* =========================================================================
+       ナビゲーション＆ヘッダー更新
+    ========================================================================= */
+    const NAV_ITEMS = [
+      { id: 'home', label: 'ホーム', icon: '🏠' },
+      { id: 'squad', label: 'チーム', icon: '⚽' },
+      { id: 'training', label: '練習', icon: '🏋️' },
+      { id: 'transfer', label: '移籍', icon: '🤝' },
+      { id: 'club', label: '経営', icon: '🏟️' },
+      { id: 'league', label: '順位表', icon: '🏆' }
+    ];
+
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktopNav');
+      const mobileNav = document.getElementById('mobileNav');
+
+      desktopNav.innerHTML = NAV_ITEMS.map(item => `
+        <button data-tab="${item.id}" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${
+          activeTab === item.id
+            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+            : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+        }">
+          <span class="text-base">${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      mobileNav.innerHTML = NAV_ITEMS.map(item => `
+        <button data-tab="${item.id}" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition ${
+          activeTab === item.id ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400'
+        }">
+          <span class="text-lg leading-none">${item.icon}</span>
+          <span class="text-[10px] font-bold mt-1">${item.label}</span>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => {
+          Sound.playClick();
+          activeTab = btn.dataset.tab;
+          selectedSquadIdx = null;
+          renderAll();
+        };
+      });
+    }
+
+    function updateHeader() {
+      const league = LEAGUES[state.tier];
+      const emblemSvg = generateEmblemSVG(state.club.emblem, 44);
+      document.getElementById('sidebarEmblem').innerHTML = emblemSvg;
+      document.getElementById('mobileEmblem').innerHTML = emblemSvg;
+      document.getElementById('sidebarClubName').textContent = state.club.name;
+      document.getElementById('topClubName').textContent = state.club.name;
+
+      const leagueLabel = state.tier === 0 ? `${state.club.prefecture}リーグ` : league.name;
+      document.getElementById('sidebarLeagueBadge').textContent = leagueLabel;
+      document.getElementById('topLeagueName').textContent = leagueLabel;
+
+      const roundText = state.round < 7 ? `${state.season}年目 / 第${state.round + 1}節` : `${state.season}年目 / 全日程終了`;
+      document.getElementById('topSeasonRound').textContent = roundText;
+      document.getElementById('topFunds').textContent = formatMoney(state.funds);
+      document.getElementById('topSupporters').textContent = state.supporters.toLocaleString() + '人';
+    }
+
+    function renderAll() {
+      if (!state) return;
+      // 自クラブの最新OVRをテーブルに反映
+      const userTeam = state.teams.find(t => t.isUser);
+      if (userTeam) userTeam.ovr = calcSquadOvr(state.squad.slice(0, 11));
+
+      updateHeader();
+      renderNavigation();
+
+      const main = document.getElementById('mainContent');
+      if (activeTab === 'home') renderHomeTab(main);
+      else if (activeTab === 'squad') renderSquadTab(main);
+      else if (activeTab === 'training') renderTrainingTab(main);
+      else if (activeTab === 'transfer') renderTransferTab(main);
+      else if (activeTab === 'club') renderClubTab(main);
+      else if (activeTab === 'league') renderLeagueTab(main);
+    }
+
+    /* =========================================================================
+       1. ホーム（ダッシュボード）タブ
+    ========================================================================= */
+    function renderHomeTab(container) {
+      const league = LEAGUES[state.tier];
+      const standings = getSortedStandings();
+      const myTeam = state.teams.find(t => t.isUser);
+      const myRank = standings.findIndex(t => t.isUser) + 1;
+
+      const isSeasonOver = state.round >= 7;
+      let nextMatchHtml = '';
+
+      if (!isSeasonOver) {
+        const roundMatches = state.fixtures[state.round];
+        const myMatch = roundMatches.find(m => m.home === 'user' || m.away === 'user');
+        const isHome = myMatch.home === 'user';
+        const oppId = isHome ? myMatch.away : myMatch.home;
+        const opp = state.teams.find(t => t.id === oppId);
+        const myOvr = myTeam.ovr;
+
+        nextMatchHtml = `
+          <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-black tracking-wider text-emerald-400 bg-emerald-500/15 px-3 py-1 rounded-full">NEXT MATCH • 第${state.round + 1}節</span>
+              <span class="text-xs font-bold ${isHome ? 'text-amber-400' : 'text-sky-400'}">${isHome ? '🏟️ HOME（入場料収入あり）' : '🚌 AWAY'}</span>
+            </div>
+
+            <div class="grid grid-cols-3 items-center gap-2 my-4">
+              <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 mb-2">${generateEmblemSVG(myTeam.emblem, 80)}</div>
+                <div class="font-black text-sm sm:text-base text-white">${myTeam.name}</div>
+                <div class="text-xs text-emerald-400 font-bold tabular-nums mt-0.5">総合力 ${myOvr}</div>
+              </div>
+
+              <div class="text-center">
+                <div class="text-2xl sm:text-3xl font-black text-slate-500 italic">VS</div>
+                <div class="mt-2 text-[11px] text-slate-400">戦術: ${TACTICS[state.tactic].name}</div>
+              </div>
+
+              <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 mb-2">${generateEmblemSVG(opp.emblem, 80)}</div>
+                <div class="font-black text-sm sm:text-base text-white">${opp.name}</div>
+                <div class="text-xs text-sky-400 font-bold tabular-nums mt-0.5">総合力 ${opp.ovr}</div>
+              </div>
+            </div>
+
+            <!-- 戦力比較バー -->
+            <div class="mb-5">
+              <div class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                <span>自クラブ戦力</span>
+                <span>相手戦力</span>
+              </div>
+              <div class="h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+                <div class="bg-emerald-500" style="width:${Math.round((myOvr / (myOvr + opp.ovr)) * 100)}%"></div>
+                <div class="bg-sky-500" style="width:${Math.round((opp.ovr / (myOvr + opp.ovr)) * 100)}%"></div>
+              </div>
+            </div>
+
+            <button id="goToMatchBtn" class="w-full btn-primary text-white font-black py-3.5 rounded-2xl text-base sm:text-lg tracking-wide flex items-center justify-center gap-2">
+              <span>⚽</span> キックオフ（試合へ進む）
+            </button>
+          </div>
+        `;
+      } else {
+        nextMatchHtml = `
+          <div class="bg-gradient-to-br from-slate-900 to-amber-950/30 border border-amber-500/40 rounded-3xl p-6 text-center shadow-xl">
+            <div class="text-4xl mb-2">🏆</div>
+            <h2 class="text-xl font-black text-white mb-1">今シーズンの全日程が終了しました！</h2>
+            <p class="text-sm text-slate-300 mb-5">最終順位は <span class="text-amber-400 font-black">${myRank}位</span> です。シーズン総括と昇格判定を確認しましょう。</p>
+            <button id="openSeasonEndBtn" class="btn-gold text-slate-950 font-black px-8 py-3.5 rounded-2xl text-base">シーズン総括・セレモニーへ →</button>
+          </div>
+        `;
+      }
+
+      // フォームドット
+      const formDots = myTeam.form.slice(-5).map(r => {
+        const cls = r === 'W' ? 'bg-emerald-500 text-slate-950' : r === 'D' ? 'bg-slate-500 text-white' : 'bg-rose-500 text-white';
+        return `<span class="w-6 h-6 rounded-full ${cls} inline-flex items-center justify-center text-xs font-black">${r}</span>`;
+      }).join('') || '<span class="text-xs text-slate-500">まだ試合がありません</span>';
+
+      // ライセンス達成チェック
+      const licenseOk = state.facilities.stadium >= league.nextLicenseStadium;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- GMアドバイスバー -->
+          <div class="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">📋</div>
+            <div class="min-w-0">
+              <div class="text-xs font-black text-emerald-400 mb-0.5">GM（ゼネラルマネージャー）からのアドバイス</div>
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${getGMAdvice()}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 左：次節カード＆ステータス -->
+            <div class="lg:col-span-7 space-y-5">
+              ${nextMatchHtml}
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                  <div class="text-xs text-slate-400 mb-1">現在順位</div>
+                  <div class="text-2xl font-black text-white tabular-nums">${myRank}<span class="text-sm text-slate-400 font-bold">位 / 8</span></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                  <div class="text-xs text-slate-400 mb-1">直近5試合</div>
+                  <div class="flex items-center gap-1.5 mt-1.5">${formDots}</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                  <div class="text-xs text-slate-400 mb-1">Jライセンス要件</div>
+                  <div class="text-xs font-black mt-1 ${licenseOk ? 'text-emerald-400' : 'text-amber-400'}">
+                    ${state.tier === 5 ? '👑 J1到達済み' : (licenseOk ? '✅ 達成済み' : `⚠️ スタジアムLv${league.nextLicenseStadium}必要`)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右：ミニ順位表 -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-black text-sm text-white">🏆 リーグ順位表</h3>
+                <span class="text-[11px] text-slate-400">上位${league.promoSlots}位昇格</span>
+              </div>
+              <div class="space-y-1.5">
+                ${standings.map((t, i) => {
+                  const rank = i + 1;
+                  const isPromo = league.promoSlots > 0 && rank <= league.promoSlots;
+                  const isRele = league.releSlots > 0 && rank > (8 - league.releSlots);
+                  const borderCls = isPromo ? 'border-l-4 border-l-emerald-500' : isRele ? 'border-l-4 border-l-rose-500' : 'border-l-4 border-l-transparent';
+                  return `
+                    <div class="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs ${borderCls} ${t.isUser ? 'bg-emerald-500/15 border border-emerald-500/30 font-black' : 'bg-slate-950/60'}">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-4 text-center font-black tabular-nums ${rank === 1 ? 'text-amber-400' : 'text-slate-400'}">${rank}</span>
+                        <div class="w-5 h-5 shrink-0">${generateEmblemSVG(t.emblem, 20)}</div>
+                        <span class="truncate text-white">${t.name}</span>
+                      </div>
+                      <div class="flex items-center gap-3 shrink-0 tabular-nums">
+                        <span class="text-slate-400">${t.p}試</span>
+                        <span class="font-black text-white w-6 text-right">${t.pts}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const goBtn = document.getElementById('goToMatchBtn');
+      if (goBtn) goBtn.onclick = () => { Sound.playClick(); startMatchSimulation(); };
+
+      const endBtn = document.getElementById('openSeasonEndBtn');
+      if (endBtn) endBtn.onclick = () => { Sound.playClick(); openSeasonEndModal(); };
+    }
+
+    /* =========================================================================
+       2. チーム編成＆戦術（スカッド）タブ
+    ========================================================================= */
+    function renderSquadTab(container) {
+      const formDef = FORMATIONS[state.formation];
+      const starters = state.squad.slice(0, 11);
+      const bench = state.squad.slice(11);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- フォーメーション＆戦術バー -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">フォーメーション</label>
+                <select id="formationSelect" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-white">
+                  ${Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}" ${state.formation === k ? 'selected' : ''}>${v.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">戦術スタイル</label>
+                <select id="tacticSelect" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-white">
+                  ${Object.entries(TACTICS).map(([k, v]) => `<option value="${k}" ${state.tactic === k ? 'selected' : ''}>${v.icon} ${v.name}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <button id="autoBestBtn" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-black transition">
+              ✨ おまかせ最強編成
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- ピッチ図 -->
+            <div class="lg:col-span-6">
+              <div class="pitch-bg rounded-3xl w-full aspect-[4/5] max-h-[520px] mx-auto overflow-hidden select-none">
+                <div class="pitch-line-h"></div>
+                <div class="pitch-circle"></div>
+                <div class="pitch-box-top"></div>
+                <div class="pitch-box-bottom"></div>
+
+                ${formDef.slots.map((slot, idx) => {
+                  const p = starters[idx];
+                  if (!p) return '';
+                  const isSelected = selectedSquadIdx === idx;
+                  const mismatch = p.pos !== slot.pos;
+                  return `
+                    <button data-idx="${idx}" class="squad-slot-btn absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group" style="left:${slot.x}%; top:${slot.y}%;">
+                      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-black text-xs sm:text-sm shadow-lg border-2 transition ${
+                        isSelected ? 'scale-115 ring-4 ring-amber-400 border-white' : (mismatch ? 'border-rose-400' : 'border-white/90')
+                      }" style="background-color: ${state.club.emblem.primary}; color: ${state.club.emblem.primary === '#ffffff' ? '#0f172a' : '#ffffff'};">
+                        ${p.ovr}
+                      </div>
+                      <div class="mt-1 px-1.5 py-0.5 rounded bg-slate-950/85 text-[10px] font-bold text-white whitespace-nowrap max-w-[78px] truncate">
+                        ${p.name.split(' ')[0]}
+                      </div>
+                      <div class="w-10 h-1 bg-slate-900 rounded-full overflow-hidden mt-0.5">
+                        <div class="${p.stamina > 65 ? 'bg-emerald-400' : p.stamina > 40 ? 'bg-amber-400' : 'bg-rose-500'}" style="width:${p.stamina}%"></div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <p class="text-[11px] text-slate-400 text-center mt-2">選手をタップしてから別の選手をタップすると入れ替えできます。</p>
+            </div>
+
+            <!-- 選手リスト（スタメン＆ベンチ） -->
+            <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-3xl p-4 flex flex-col max-h-[560px]">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-black text-sm text-white">選手一覧（計 ${state.squad.length}人）</h3>
+                <span class="text-xs text-emerald-400 font-bold">スタメンOVR: ${calcSquadOvr(starters)}</span>
+              </div>
+              <div class="overflow-y-auto space-y-1.5 pr-1 flex-1">
+                ${state.squad.map((p, idx) => {
+                  const isStarter = idx < 11;
+                  const isSelected = selectedSquadIdx === idx;
+                  return `
+                    <div data-idx="${idx}" class="squad-row-btn cursor-pointer flex items-center justify-between p-2.5 rounded-xl border transition ${
+                      isSelected ? 'bg-amber-500/20 border-amber-400' : (isStarter ? 'bg-slate-800/70 border-slate-700/80 hover:border-emerald-500/50' : 'bg-slate-950/60 border-slate-800/80 hover:border-sky-500/50')
+                    }">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-[10px] font-black w-7 text-center ${isStarter ? 'text-emerald-400' : 'text-slate-500'}">${isStarter ? '先発' : '控え'}</span>
+                        ${getPosBadge(p.pos)}
+                        <div class="min-w-0">
+                          <div class="text-xs sm:text-sm font-bold text-white truncate">${p.name} <span class="text-[10px] text-slate-400 font-normal">(${p.age}歳)</span></div>
+                          <div class="text-[10px] text-slate-400 tabular-nums">攻${p.atk} 守${p.def} 速${p.spd} 技${p.tec} • ⚽${p.goals}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-3 shrink-0 tabular-nums">
+                        <div class="text-center">
+                          <div class="text-[10px] text-slate-400">調子</div>
+                          <div class="text-xs">${getFormArrow(p.form)}</div>
+                        </div>
+                        <div class="text-center">
+                          <div class="text-[10px] text-slate-400">体力</div>
+                          <div class="text-xs font-bold ${p.stamina < 55 ? 'text-rose-400' : 'text-emerald-400'}">${p.stamina}%</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center font-black text-sm text-white">${p.ovr}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('formationSelect').onchange = (e) => {
+        state.formation = e.target.value;
+        saveGame(false);
+        renderAll();
+      };
+      document.getElementById('tacticSelect').onchange = (e) => {
+        state.tactic = e.target.value;
+        saveGame(false);
+        showToast(`戦術を「${TACTICS[state.tactic].name}」に変更しました`, 'info');
+      };
+      document.getElementById('autoBestBtn').onclick = () => {
+        Sound.playClick();
+        autoArrangeBestSquad();
+        saveGame(false);
+        renderAll();
+        showToast('最強スタメンを自動編成しました！', 'success');
+      };
+
+      const handleSelect = (idx) => {
+        Sound.playClick();
+        if (selectedSquadIdx === null) {
+          selectedSquadIdx = idx;
+        } else if (selectedSquadIdx === idx) {
+          selectedSquadIdx = null;
+        } else {
+          const temp = state.squad[selectedSquadIdx];
+          state.squad[selectedSquadIdx] = state.squad[idx];
+          state.squad[idx] = temp;
+          selectedSquadIdx = null;
+          saveGame(false);
+        }
+        renderAll();
+      };
+
+      document.querySelectorAll('.squad-slot-btn, .squad-row-btn').forEach(el => {
+        el.onclick = () => handleSelect(parseInt(el.dataset.idx, 10));
+      });
+    }
+
+    function autoArrangeBestSquad() {
+      const slots = FORMATIONS[state.formation].slots;
+      const pool = [...state.squad];
+      const starters = [];
+
+      slots.forEach(slot => {
+        // ポジション一致を優先しつつ、OVRとスタミナを考慮
+        pool.sort((a, b) => {
+          const scoreA = a.ovr + (a.pos === slot.pos ? 25 : 0) + (a.stamina * 0.15);
+          const scoreB = b.ovr + (b.pos === slot.pos ? 25 : 0) + (b.stamina * 0.15);
+          return scoreB - scoreA;
+        });
+        starters.push(pool.shift());
+      });
+
+      state.squad = [...starters, ...pool];
+    }
+
+    /* =========================================================================
+       3. トレーニング（育成）タブ
+    ========================================================================= */
+    const TRAINING_MENUS = [
+      { id: 'attack', name: '攻撃戦術・シュート練習', icon: '⚽', desc: 'FW/MFの攻撃力・技術が伸びる（体力 -12）', stat: 'atk', staminaDelta: -12, color: 'border-rose-500/40 bg-rose-500/10' },
+      { id: 'defense', name: '守備組織・プレス練習', icon: '🛡️', desc: 'GK/DF/MFの守備力が伸びる（体力 -12）', stat: 'def', staminaDelta: -12, color: 'border-sky-500/40 bg-sky-500/10' },
+      { id: 'physical', name: 'フィジカル・スプリント強化', icon: '⚡', desc: '全選手のスピードが伸びる（体力 -15）', stat: 'spd', staminaDelta: -15, color: 'border-amber-500/40 bg-amber-500/10' },
+      { id: 'tech', name: 'パス＆テクニック練習', icon: '🎯', desc: '全選手の技術が伸びる（体力 -10）', stat: 'tec', staminaDelta: -10, color: 'border-purple-500/40 bg-purple-500/10' },
+      { id: 'rest', name: '休養・リカバリー', icon: '♨️', desc: '全選手のスタミナを大幅回復＆調子UP（体力 +32）', stat: 'rest', staminaDelta: 32, color: 'border-emerald-500/40 bg-emerald-500/10' }
+    ];
+
+    function renderTrainingTab(container) {
+      const avgStamina = Math.round(state.squad.slice(0, 11).reduce((a, p) => a + p.stamina, 0) / 11);
+      const facilityLv = state.facilities.training;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-black text-white">🏋️ チームトレーニング</h2>
+              <p class="text-xs text-slate-400 mt-0.5">各節につき1回実行可能。練習場Lv${facilityLv}（成長ボーナス +${(facilityLv - 1) * 20}%）</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">スタメン平均体力</div>
+                <div class="text-lg font-black tabular-nums ${avgStamina < 60 ? 'text-rose-400' : 'text-emerald-400'}">${avgStamina}%</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl text-xs font-black ${state.trainedThisRound ? 'bg-slate-800 text-slate-400' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">
+                ${state.trainedThisRound ? '今節は実施済み' : '実行可能'}
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${TRAINING_MENUS.map(m => `
+              <button data-train="${m.id}" ${state.trainedThisRound ? 'disabled' : ''} class="train-btn text-left p-5 rounded-2xl border transition ${m.color} ${state.trainedThisRound ? 'opacity-45 cursor-not-allowed' : 'hover:scale-[1.01] hover:brightness-110'}">
+                <div class="text-3xl mb-2">${m.icon}</div>
+                <div class="font-black text-base text-white mb-1">${m.name}</div>
+                <p class="text-xs text-slate-300 leading-relaxed">${m.desc}</p>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.train-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (state.trainedThisRound) return;
+          Sound.playClick();
+          executeTraining(btn.dataset.train);
+        };
+      });
+    }
+
+    function executeTraining(menuId) {
+      const menu = TRAINING_MENUS.find(m => m.id === menuId);
+      const facBonus = 1 + (state.facilities.training - 1) * 0.25;
+      let ovrUps = 0;
+
+      state.squad.forEach(p => {
+        if (menu.stat === 'rest') {
+          p.stamina = Math.min(100, p.stamina + Math.round(menu.staminaDelta * facBonus));
+          if (Math.random() < 0.45) p.form = Math.min(5, p.form + 1);
+        } else {
+          p.stamina = Math.max(15, p.stamina + menu.staminaDelta);
+          const ageFactor = p.age <= 23 ? 1.35 : p.age >= 30 ? 0.65 : 1.0;
+          const gain = Math.random() < (0.6 * facBonus * ageFactor) ? randInt(1, 2) : 0;
+          if (gain > 0) {
+            p[menu.stat] = Math.min(99, p[menu.stat] + gain);
+            const newOvr = Math.min(96, Math.round((p.atk + p.def + p.spd + p.tec) / 4));
+            if (newOvr > p.ovr) {
+              p.ovr = newOvr;
+              ovrUps++;
+            }
+          }
+        }
+      });
+
+      state.trainedThisRound = true;
+      saveGame(false);
+      renderAll();
+
+      if (menu.stat === 'rest') {
+        showToast('休養を実施！全選手のスタミナが回復しました。', 'success');
+      } else {
+        showToast(`${menu.name}を完了！${ovrUps > 0 ? `${ovrUps}人の総合力(OVR)がアップ！` : '各能力が着実に成長しました。'}`, 'success');
+      }
+    }
+
+    /* =========================================================================
+       4. 移籍・スカウト（補強市場）タブ
+    ========================================================================= */
+    function renderTransferTab(container) {
+      const scoutCost = 80 + state.tier * 60;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-black text-white">🤝 移籍市場・スカウト</h2>
+              <p class="text-xs text-slate-400 mt-0.5">現在のクラブ資金: <span class="text-amber-400 font-bold">${formatMoney(state.funds)}</span>（所属選手: ${state.squad.length}/22人）</p>
+            </div>
+            <button id="scoutBtn" ${state.scoutedThisRound ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition ${
+              state.scoutedThisRound ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'btn-gold text-slate-950'
+            }">
+              🔍 スカウト実行（${formatMoney(scoutCost)}）
+            </button>
+          </div>
+
+          <!-- 獲得候補リスト -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${state.market.map(p => `
+              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex flex-col items-center justify-center shrink-0">
+                    <span class="text-base font-black text-white leading-none">${p.ovr}</span>
+                    <span class="text-[9px] text-slate-400 font-bold">OVR</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      ${getPosBadge(p.pos)}
+                      <span class="font-bold text-sm text-white truncate">${p.name}</span>
+                      ${p.isForeign ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">助っ人</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1 tabular-nums">${p.age}歳 • 攻${p.atk} 守${p.def} 速${p.spd} 技${p.tec}</div>
+                    <div class="text-[11px] text-amber-400 font-bold mt-0.5">移籍金 ${formatMoney(p.value)} / 年俸 ${formatMoney(p.salary)}</div>
+                  </div>
+                </div>
+                <button data-buy="${p.id}" class="buy-btn shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition">獲得</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- 自クラブ選手の放出 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <h3 class="font-black text-sm text-white mb-3">自クラブ選手の放出（資金調達）</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              ${state.squad.map((p, idx) => {
+                const sellVal = Math.round(p.value * 0.65);
+                return `
+                  <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold text-white truncate">${p.pos} ${p.name} <span class="text-emerald-400">(${p.ovr})</span></div>
+                      <div class="text-[10px] text-slate-400">売却額: ${formatMoney(sellVal)}</div>
+                    </div>
+                    <button data-sell="${idx}" class="sell-btn px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-800 text-rose-300 font-bold shrink-0">放出</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('scoutBtn').onclick = () => {
+        if (state.scoutedThisRound) return;
+        if (state.funds < scoutCost) return showToast('資金が不足しています', 'error');
+        Sound.playClick();
+        state.funds -= scoutCost;
+        state.scoutedThisRound = true;
+        const pos = pick(['GK','DF','MF','FW']);
+        const gem = createPlayer(pos, LEAGUES[state.tier].baseOvr + randInt(4, 8), state.tier >= 2 && Math.random() < 0.35, [18, 22]);
+        state.market.unshift(gem);
+        saveGame(false);
+        renderAll();
+        showToast(`掘り出し物「${gem.name} (OVR ${gem.ovr})」を市場に発掘しました！`, 'success');
+      };
+
+      document.querySelectorAll('.buy-btn').forEach(btn => {
+        btn.onclick = () => {
+          const p = state.market.find(x => x.id === btn.dataset.buy);
+          if (!p) return;
+          if (state.squad.length >= 22) return showToast('所属選手が上限(22人)です。先に誰かを放出してください。', 'warning');
+          if (state.funds < p.value) return showToast('移籍金が不足しています', 'error');
+          Sound.playClick();
+          state.funds -= p.value;
+          state.squad.push(p);
+          state.market = state.market.filter(x => x.id !== p.id);
+          saveGame(false);
+          renderAll();
+          showToast(`${p.name} がクラブに加入しました！`, 'success');
+        };
+      });
+
+      document.querySelectorAll('.sell-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (state.squad.length <= 13) return showToast('試合運営のため最低13人の選手が必要です', 'warning');
+          const idx = parseInt(btn.dataset.sell, 10);
+          const p = state.squad[idx];
+          const sellVal = Math.round(p.value * 0.65);
+          openConfirm('選手の放出', `${p.name} (OVR ${p.ovr}) を ${formatMoney(sellVal)} で放出しますか？`, () => {
+            state.funds += sellVal;
+            state.squad.splice(idx, 1);
+            saveGame(false);
+            renderAll();
+            showToast(`${p.name} を放出し、${formatMoney(sellVal)} を獲得しました`, 'info');
+          });
+        };
+      });
+    }
+
+    /* =========================================================================
+       5. クラブ経営・施設＆スポンサー タブ
+    ========================================================================= */
+    function renderClubTab(container) {
+      const currentSponsor = SPONSORS.find(s => s.id === state.sponsorId) || SPONSORS[0];
+      const totalSalary = state.squad.reduce((a, p) => a + p.salary, 0);
+      const salaryPerMatch = Math.round(totalSalary / 7);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- 収支サマリー -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">現在のクラブ資金</div>
+              <div class="text-2xl font-black text-amber-400 tabular-nums mt-1">${formatMoney(state.funds)}</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">スポンサー収入（1試合毎）</div>
+              <div class="text-xl font-black text-emerald-400 tabular-nums mt-1">+${formatMoney(currentSponsor.perMatch)}</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">人件費目安（1試合毎）</div>
+              <div class="text-xl font-black text-rose-400 tabular-nums mt-1">-${formatMoney(salaryPerMatch)}</div>
+            </div>
+          </div>
+
+          <!-- 施設アップグレード -->
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+            <h3 class="font-black text-base text-white mb-4">🏟️ クラブ施設アップグレード</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${Object.entries(FACILITIES).map(([key, fac]) => {
+                const lv = state.facilities[key];
+                const isMax = lv >= fac.maxLv;
+                const cost = isMax ? 0 : fac.costs[lv];
+                return `
+                  <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="font-black text-sm text-white">${fac.icon} ${fac.name}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-black">Lv.${lv} / ${fac.maxLv}</span>
+                      </div>
+                      <div class="text-xs font-bold text-amber-300 mb-1">${fac.labels[lv - 1]}</div>
+                      <p class="text-[11px] text-slate-400">${fac.effect}</p>
+                    </div>
+                    <button data-fac="${key}" ${isMax ? 'disabled' : ''} class="fac-btn w-full py-2 rounded-xl text-xs font-black transition ${
+                      isMax ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                    }">
+                      ${isMax ? 'MAXレベル達成' : `Lv.${lv + 1}へ拡張（${formatMoney(cost)}）`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- スポンサー契約 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+            <h3 class="font-black text-base text-white mb-4">💼 スポンサー契約</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${SPONSORS.map(sp => {
+                const unlocked = state.tier >= sp.minTier;
+                const isCurrent = state.sponsorId === sp.id;
+                return `
+                  <div class="p-4 rounded-2xl border ${isCurrent ? 'bg-emerald-500/10 border-emerald-500/50' : 'bg-slate-950/60 border-slate-800'} ${!unlocked ? 'opacity-50' : ''}">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="font-black text-sm text-white">${sp.name}</span>
+                      ${isCurrent ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black">契約中</span>' : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-400 mb-2">${sp.desc}</p>
+                    <div class="text-[11px] text-slate-300 tabular-nums mb-3">
+                      試合毎: <span class="text-emerald-400 font-bold">${formatMoney(sp.perMatch)}</span> / 勝利給: <span class="text-amber-400 font-bold">${formatMoney(sp.winBonus)}</span> / 昇格: ${formatMoney(sp.promoBonus)}
+                    </div>
+                    ${unlocked && !isCurrent ? `<button data-sponsor="${sp.id}" class="sponsor-btn px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-white text-xs font-bold transition">このスポンサーと契約</button>` : ''}
+                    ${!unlocked ? `<div class="text-[10px] text-rose-400 font-bold">🔒 ${LEAGUES[sp.minTier].short}以上で解放</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.fac-btn').forEach(btn => {
+        btn.onclick = () => {
+          const key = btn.dataset.fac;
+          const fac = FACILITIES[key];
+          const lv = state.facilities[key];
+          if (lv >= fac.maxLv) return;
+          const cost = fac.costs[lv];
+          if (state.funds < cost) return showToast('資金が不足しています', 'error');
+          Sound.playClick();
+          state.funds -= cost;
+          state.facilities[key]++;
+          saveGame(false);
+          renderAll();
+          showToast(`${fac.name}を Lv.${state.facilities[key]} に拡張しました！`, 'success');
+        };
+      });
+
+      document.querySelectorAll('.sponsor-btn').forEach(btn => {
+        btn.onclick = () => {
+          Sound.playClick();
+          state.sponsorId = btn.dataset.sponsor;
+          saveGame(false);
+          renderAll();
+          showToast('スポンサー契約を切り替えました！', 'success');
+        };
+      });
+    }
+
+    /* =========================================================================
+       6. 順位表・記録（リーグ＆クラブ年表）タブ
+    ========================================================================= */
+    function renderLeagueTab(container) {
+      const league = LEAGUES[state.tier];
+      const standings = getSortedStandings();
+
+      // 得点王ランキング（自クラブ選手＋AIエース）
+      const scorers = [
+        ...state.squad.filter(p => p.goals > 0).map(p => ({ name: p.name, club: state.club.name, goals: p.goals, isUser: true })),
+        ...state.teams.filter(t => !t.isUser && t.starGoals > 0).map(t => ({ name: t.starPlayer, club: t.name, goals: t.starGoals, isUser: false }))
+      ].sort((a, b) => b.goals - a.goals).slice(0, 8);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- フル順位表 -->
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 overflow-x-auto">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+              <div>
+                <h2 class="text-lg font-black text-white">🏆 ${state.tier === 0 ? state.club.prefecture + 'リーグ' : league.name} 順位表</h2>
+                <p class="text-xs text-slate-400">${league.desc}</p>
+              </div>
+              <div class="flex gap-3 text-[11px] font-bold">
+                ${league.promoSlots > 0 ? `<span class="text-emerald-400">■ 昇格圏 (1-${league.promoSlots}位)</span>` : ''}
+                ${league.releSlots > 0 ? `<span class="text-rose-400">■ 降格圏 (${9 - league.releSlots}-8位)</span>` : ''}
+              </div>
+            </div>
+
+            <table class="w-full text-xs sm:text-sm text-left tabular-nums">
+              <thead>
+                <tr class="text-slate-400 border-b border-slate-800 text-[11px]">
+                  <th class="py-2 px-2">#</th>
+                  <th class="py-2 px-2">クラブ</th>
+                  <th class="py-2 px-2 text-center">試</th>
+                  <th class="py-2 px-2 text-center">勝</th>
+                  <th class="py-2 px-2 text-center">分</th>
+                  <th class="py-2 px-2 text-center">敗</th>
+                  <th class="py-2 px-2 text-center">得失</th>
+                  <th class="py-2 px-2 text-right">勝点</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${standings.map((t, i) => {
+                  const rank = i + 1;
+                  const gd = t.gf - t.ga;
+                  const isPromo = league.promoSlots > 0 && rank <= league.promoSlots;
+                  const isRele = league.releSlots > 0 && rank > (8 - league.releSlots);
+                  return `
+                    <tr class="border-b border-slate-800/60 ${t.isUser ? 'bg-emerald-500/15 font-black' : ''}">
+                      <td class="py-2.5 px-2 font-black ${isPromo ? 'text-emerald-400' : isRele ? 'text-rose-400' : 'text-slate-400'}">${rank}</td>
+                      <td class="py-2.5 px-2">
+                        <div class="flex items-center gap-2">
+                          <div class="w-6 h-6 shrink-0">${generateEmblemSVG(t.emblem, 24)}</div>
+                          <span class="text-white truncate max-w-[140px] sm:max-w-none">${t.name}</span>
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-2 text-center text-slate-300">${t.p}</td>
+                      <td class="py-2.5 px-2 text-center text-emerald-400">${t.w}</td>
+                      <td class="py-2.5 px-2 text-center text-slate-400">${t.d}</td>
+                      <td class="py-2.5 px-2 text-center text-rose-400">${t.l}</td>
+                      <td class="py-2.5 px-2 text-center ${gd > 0 ? 'text-emerald-400' : gd < 0 ? 'text-rose-400' : 'text-slate-400'}">${gd > 0 ? '+' + gd : gd}</td>
+                      <td class="py-2.5 px-2 text-right font-black text-white text-base">${t.pts}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 得点王ランキング -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+              <h3 class="font-black text-sm text-white mb-3">⚽ リーグ得点王ランキング</h3>
+              ${scorers.length === 0 ? '<p class="text-xs text-slate-500">まだゴール記録がありません。</p>' : `
+                <div class="space-y-2">
+                  ${scorers.map((s, idx) => `
+                    <div class="flex items-center justify-between text-xs p-2 rounded-xl ${s.isUser ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-slate-950/60'}">
+                      <div class="flex items-center gap-2">
+                        <span class="w-5 font-black text-amber-400">${idx + 1}</span>
+                        <span class="font-bold text-white">${s.name}</span>
+                        <span class="text-[10px] text-slate-400">(${s.club})</span>
+                      </div>
+                      <span class="font-black text-emerald-400 tabular-nums">${s.goals} 得点</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- クラブ年表 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+              <h3 class="font-black text-sm text-white mb-3">📜 クラブの歴史（年表）</h3>
+              ${state.history.length === 0 ? '<p class="text-xs text-slate-500">1年目のシーズンが終了すると記録されます。</p>' : `
+                <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  ${[...state.history].reverse().map(h => `
+                    <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs">
+                      <div>
+                        <span class="font-black text-amber-400 mr-2">${h.season}年目</span>
+                        <span class="font-bold text-white">${h.tierName}</span>
+                      </div>
+                      <div class="text-right">
+                        <span class="font-black text-white mr-2">${h.rank}位 (${h.pts}pt)</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded font-bold ${
+                          h.result.includes('優勝') ? 'bg-amber-500/20 text-amber-300' :
+                          h.result.includes('昇格') ? 'bg-emerald-500/20 text-emerald-300' :
+                          h.result.includes('降格') ? 'bg-rose-500/20 text-rose-300' : 'bg-slate-800 text-slate-400'
+                        }">${h.result}</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       試合シミュレーションエンジン（2D Canvas + ライブ指揮 + 選手交代）
+    ========================================================================= */
+    let match = null;
+    let matchAnimId = null;
+
+    function startMatchSimulation() {
+      const roundMatches = state.fixtures[state.round];
+      const myMatch = roundMatches.find(m => m.home === 'user' || m.away === 'user');
+      const isHome = myMatch.home === 'user';
+      const opp = state.teams.find(t => t.id === (isHome ? myMatch.away : myMatch.home));
+      const userTeam = state.teams.find(t => t.isUser);
+
+      match = {
+        isHome,
+        homeTeam: isHome ? userTeam : opp,
+        awayTeam: isHome ? opp : userTeam,
+        minute: 0,
+        lastTickTime: performance.now(),
+        speed: 1,
+        mentality: 'balanced',
+        finished: false,
+        homeGoals: 0,
+        awayGoals: 0,
+        homeShots: 0,
+        awayShots: 0,
+        homeOnTarget: 0,
+        awayOnTarget: 0,
+        homePossTicks: 1,
+        awayPossTicks: 1,
+        subsLeft: 3,
+        ball: { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, ownerSide: 'home' },
+        players: initPitchPlayers(isHome ? userTeam : opp, isHome ? opp : userTeam),
+        goalShake: 0
+      };
+
+      // UI初期化
+      document.getElementById('matchHomeEmblem').innerHTML = generateEmblemSVG(match.homeTeam.emblem, 48);
+      document.getElementById('matchAwayEmblem').innerHTML = generateEmblemSVG(match.awayTeam.emblem, 48);
+      document.getElementById('matchHomeName').textContent = match.homeTeam.name;
+      document.getElementById('matchAwayName').textContent = match.awayTeam.name;
+      document.getElementById('matchHomeScore').textContent = '0';
+      document.getElementById('matchAwayScore').textContent = '0';
+      document.getElementById('matchClock').textContent = "00'";
+      document.getElementById('matchStatusBadge').textContent = '1ST HALF';
+      document.getElementById('subsRemainingText').textContent = '3';
+      document.getElementById('finishMatchBtn').classList.add('hidden');
+      document.getElementById('matchCommentary').innerHTML = '';
+
+      updateSpeedButtons(1);
+      updateMentalityButtons('balanced');
+      addCommentary(0, `試合開始！${match.homeTeam.name} 対 ${match.awayTeam.name} の一戦がキックオフ！`, 'info');
+      Sound.playWhistle(false);
+
+      document.getElementById('matchOverlay').classList.remove('hidden');
+      resizeMatchCanvas();
+      if (matchAnimId) cancelAnimationFrame(matchAnimId);
+      matchAnimId = requestAnimationFrame(matchLoop);
+    }
+
+    function initPitchPlayers(homeTeam, awayTeam) {
+      const list = [];
+      // 4-4-2ベースの2D座標（左がホーム陣地、右がアウェイ陣地）
+      const baseCoords = [
+        [0.06, 0.50],
+        [0.20, 0.18], [0.19, 0.40], [0.19, 0.60], [0.20, 0.82],
+        [0.36, 0.18], [0.35, 0.40], [0.35, 0.60], [0.36, 0.82],
+        [0.47, 0.38], [0.47, 0.62]
+      ];
+      baseCoords.forEach((c, i) => {
+        list.push({ side: 'home', num: i + 1, bx: c[0], by: c[1], x: c[0], y: c[1], color: homeTeam.emblem.primary });
+        list.push({ side: 'away', num: i + 1, bx: 1 - c[0], by: 1 - c[1], x: 1 - c[0], y: 1 - c[1], color: awayTeam.emblem.primary });
+      });
+      return list;
+    }
+
+    function resizeMatchCanvas() {
+      const canvas = document.getElementById('matchCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      canvas.width = canvas.parentElement.clientWidth * window.devicePixelRatio;
+      canvas.height = canvas.parentElement.clientHeight * window.devicePixelRatio;
+    }
+
+    function addCommentary(min, text, type = 'normal') {
+      const box = document.getElementById('matchCommentary');
+      const colors = {
+        goal: 'text-amber-300 font-black bg-amber-500/15 border border-amber-500/30 px-2.5 py-1.5 rounded-lg',
+        chance: 'text-emerald-300 font-bold',
+        info: 'text-sky-300 font-bold',
+        normal: 'text-slate-300'
+      };
+      const div = document.createElement('div');
+      div.className = colors[type] || colors.normal;
+      div.innerHTML = `<span class="tabular-nums text-slate-500 mr-2">${String(min).padStart(2, '0')}'</span>${text}`;
+      box.prepend(div);
+    }
+
+    function triggerGoalBanner(scorerName) {
+      const banner = document.getElementById('goalBanner');
+      document.getElementById('goalScorerText').textContent = `⚽ ${scorerName}`;
+      banner.classList.remove('hidden', 'animate-goal');
+      void banner.offsetWidth;
+      banner.classList.add('animate-goal');
+      match.goalShake = 18;
+      Sound.playGoal();
+      setTimeout(() => banner.classList.add('hidden'), 1800);
+    }
+
+    function simulateMinute() {
+      if (!match || match.finished) return;
+      match.minute++;
+      document.getElementById('matchClock').textContent = `${String(match.minute).padStart(2, '0')}'`;
+
+      if (match.minute === 45) {
+        document.getElementById('matchStatusBadge').textContent = 'HALF TIME';
+        addCommentary(45, '前半終了！ハーフタイムに入ります。', 'info');
+        Sound.playWhistle(false);
+      } else if (match.minute === 46) {
+        document.getElementById('matchStatusBadge').textContent = '2ND HALF';
+      }
+
+      // スタミナ消費（自クラブ先発）
+      if (match.minute % 15 === 0) {
+        const pressCost = state.tactic === 'highpress' ? 4 : 3;
+        state.squad.slice(0, 11).forEach(p => {
+          p.stamina = Math.max(10, p.stamina - pressCost);
+        });
+      }
+
+      // 戦力計算
+      const mentalityAtk = { defensive: 0.86, balanced: 1.0, attacking: 1.14, allout: 1.28 }[match.mentality];
+      const mentalityDef = { defensive: 1.16, balanced: 1.0, attacking: 0.90, allout: 0.78 }[match.mentality];
+      const tac = TACTICS[state.tactic];
+
+      const userStarters = state.squad.slice(0, 11);
+      const staminaFactor = userStarters.reduce((a, p) => a + (0.75 + p.stamina / 400), 0) / 11;
+      const userPower = calcSquadOvr(userStarters) * staminaFactor;
+
+      const homePower = (match.isHome ? userPower * tac.atkMod * mentalityAtk : match.homeTeam.ovr) + 1.5;
+      const awayPower = (!match.isHome ? userPower * tac.atkMod * mentalityAtk : match.awayTeam.ovr);
+
+      const homeProb = homePower / (homePower + awayPower);
+      const homeHasBall = Math.random() < homeProb;
+
+      if (homeHasBall) {
+        match.homePossTicks++;
+        match.ball.ownerSide = 'home';
+        match.ball.tx = Math.min(0.92, 0.45 + Math.random() * 0.48);
+        match.ball.ty = 0.15 + Math.random() * 0.7;
+      } else {
+        match.awayPossTicks++;
+        match.ball.ownerSide = 'away';
+        match.ball.tx = Math.max(0.08, 0.55 - Math.random() * 0.48);
+        match.ball.ty = 0.15 + Math.random() * 0.7;
+      }
+
+      // イベント発生（シュート・ゴール）
+      const eventRoll = Math.random();
+      if (eventRoll < 0.13) {
+        const atkSide = homeHasBall ? 'home' : 'away';
+        const isUserAtk = (atkSide === 'home' && match.isHome) || (atkSide === 'away' && !match.isHome);
+        const atkTeam = atkSide === 'home' ? match.homeTeam : match.awayTeam;
+        const defTeam = atkSide === 'home' ? match.awayTeam : match.homeTeam;
+
+        if (atkSide === 'home') match.homeShots++; else match.awayShots++;
+
+        // ゴール目標へボールを飛ばす
+        match.ball.tx = atkSide === 'home' ? 0.97 : 0.03;
+        match.ball.ty = 0.44 + Math.random() * 0.12;
+
+        const atkStrength = isUserAtk ? userPower * mentalityAtk : atkTeam.ovr;
+        const defStrength = !isUserAtk ? userPower * mentalityDef : defTeam.ovr;
+        const goalChance = Math.max(0.10, Math.min(0.42, 0.20 + (atkStrength - defStrength) * 0.012));
+
+        if (Math.random() < 0.58) {
+          if (atkSide === 'home') match.homeOnTarget++; else match.awayOnTarget++;
+
+          if (Math.random() < goalChance) {
+            // ゴール！
+            let scorerName = '';
+            if (isUserAtk) {
+              const attackers = userStarters.filter(p => p.pos === 'FW' || p.pos === 'MF');
+              const scorer = pick(attackers.length ? attackers : userStarters);
+              scorer.goals++;
+              scorerName = scorer.name;
+            } else {
+              scorerName = atkTeam.starPlayer || 'エースFW';
+              atkTeam.starGoals = (atkTeam.starGoals || 0) + 1;
+            }
+
+            if (atkSide === 'home') match.homeGoals++; else match.awayGoals++;
+            document.getElementById('matchHomeScore').textContent = match.homeGoals;
+            document.getElementById('matchAwayScore').textContent = match.awayGoals;
+            addCommentary(match.minute, `GOAL!! ${atkTeam.name}、${scorerName} が見事なシュートを叩き込んだ！`, 'goal');
+            if (match.speed <= 4) triggerGoalBanner(`${scorerName} (${atkTeam.name})`);
+          } else {
+            addCommentary(match.minute, `${atkTeam.name}の決定的なシュート！しかし${defTeam.name}のGKがファインセーブ！`, 'chance');
+          }
+        } else {
+          addCommentary(match.minute, `${atkTeam.name}がミドルシュートを放つも、惜しくも枠の外。`, 'normal');
+        }
+      }
+
+      // スタッツUI更新
+      const totalPoss = match.homePossTicks + match.awayPossTicks;
+      const hPct = Math.round((match.homePossTicks / totalPoss) * 100);
+      const aPct = 100 - hPct;
+      document.getElementById('statHomePoss').textContent = hPct + '%';
+      document.getElementById('statAwayPoss').textContent = aPct + '%';
+      document.getElementById('barHomePoss').style.width = hPct + '%';
+      document.getElementById('barAwayPoss').style.width = aPct + '%';
+      document.getElementById('statHomeShots').textContent = match.homeShots;
+      document.getElementById('statAwayShots').textContent = match.awayShots;
+      document.getElementById('statHomeOnTarget').textContent = match.homeOnTarget;
+      document.getElementById('statAwayOnTarget').textContent = match.awayOnTarget;
+
+      if (match.minute >= 90) {
+        match.finished = true;
+        document.getElementById('matchStatusBadge').textContent = 'FULL TIME';
+        addCommentary(90, `試合終了！ ${match.homeTeam.name} ${match.homeGoals} - ${match.awayGoals} ${match.awayTeam.name}`, 'info');
+        Sound.playWhistle(true);
+        document.getElementById('finishMatchBtn').classList.remove('hidden');
+      }
+    }
+
+    function matchLoop(now) {
+      if (!match) return;
+      const msPerMin = 360 / match.speed;
+      if (!match.finished && now - match.lastTickTime >= msPerMin) {
+        match.lastTickTime = now;
+        simulateMinute();
+      }
+      drawMatchCanvas();
+      matchAnimId = requestAnimationFrame(matchLoop);
+    }
+
+    function drawMatchCanvas() {
+      const canvas = document.getElementById('matchCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 芝生ストライプ
+      const stripes = 10;
+      const sw = w / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#065f46' : '#047857';
+        ctx.fillRect(i * sw, 0, sw + 1, h);
+      }
+
+      // 白線
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2 * dpr;
+      const pad = 16 * dpr;
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      // ハーフウェーライン＆センターサークル
+      ctx.beginPath();
+      ctx.moveTo(w / 2, pad);
+      ctx.lineTo(w / 2, h - pad);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, h * 0.14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // ペナルティエリア
+      const boxW = w * 0.13, boxH = h * 0.44;
+      ctx.strokeRect(pad, (h - boxH) / 2, boxW, boxH);
+      ctx.strokeRect(w - pad - boxW, (h - boxH) / 2, boxW, boxH);
+
+      // ゴールネット（揺れ演出）
+      const shake = match.goalShake > 0 ? Math.sin(match.goalShake * 1.8) * 3 * dpr : 0;
+      if (match.goalShake > 0) match.goalShake--;
+      const goalH = h * 0.18;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeRect(pad - 8 * dpr + shake, (h - goalH) / 2, 8 * dpr, goalH);
+      ctx.strokeRect(w - pad + shake, (h - goalH) / 2, 8 * dpr, goalH);
+
+      // ボール補間移動
+      match.ball.x += (match.ball.tx - match.ball.x) * 0.12;
+      match.ball.y += (match.ball.ty - match.ball.y) * 0.12;
+
+      // 選手移動＆描画
+      const shiftX = (match.ball.x - 0.5) * 0.22;
+      const shiftY = (match.ball.y - 0.5) * 0.12;
+
+      match.players.forEach(p => {
+        const isGk = p.num === 1;
+        const targetX = isGk ? p.bx : Math.max(0.08, Math.min(0.92, p.bx + shiftX));
+        const targetY = isGk ? Math.max(0.38, Math.min(0.62, 0.5 + shiftY)) : Math.max(0.08, Math.min(0.92, p.by + shiftY));
+        p.x += (targetX - p.x) * 0.08;
+        p.y += (targetY - p.y) * 0.08;
+
+        const px = pad + p.x * (w - pad * 2);
+        const py = pad + p.y * (h - pad * 2);
+        const r = 8.5 * dpr;
+
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.lineWidth = 1.8 * dpr;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = p.color === '#ffffff' ? '#0f172a' : '#ffffff';
+        ctx.font = `bold ${7.5 * dpr}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.num, px, py + 0.5 * dpr);
+      });
+
+      // ボール描画
+      const bx = pad + match.ball.x * (w - pad * 2);
+      const by = pad + match.ball.y * (h - pad * 2);
+      ctx.beginPath();
+      ctx.arc(bx, by, 5 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+    }
+
+    function updateSpeedButtons(speed) {
+      if (match) match.speed = speed;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = parseInt(btn.dataset.speed, 10) === speed;
+        btn.className = `speed-btn px-3 py-1.5 rounded-lg text-xs font-bold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`;
+      });
+    }
+
+    function updateMentalityButtons(mentality) {
+      if (match) match.mentality = mentality;
+      document.querySelectorAll('.mentality-btn').forEach(btn => {
+        const active = btn.dataset.mentality === mentality;
+        btn.className = `mentality-btn px-2.5 py-1.5 rounded-lg text-xs font-bold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`;
+      });
+    }
+
+    // 試合終了後の結果確定・他試合シミュレート・収支処理
+    function finalizeMatchAndReturn() {
+      if (matchAnimId) cancelAnimationFrame(matchAnimId);
+      document.getElementById('matchOverlay').classList.add('hidden');
+
+      const roundMatches = state.fixtures[state.round];
+      const league = LEAGUES[state.tier];
+      const sponsor = SPONSORS.find(s => s.id === state.sponsorId) || SPONSORS[0];
+
+      roundMatches.forEach(m => {
+        const hTeam = state.teams.find(t => t.id === m.home);
+        const aTeam = state.teams.find(t => t.id === m.away);
+
+        let hg = 0, ag = 0;
+        if (m.home === 'user' || m.away === 'user') {
+          hg = match.homeGoals;
+          ag = match.awayGoals;
+        } else {
+          // AI同士の試合をOVR差でシミュレート
+          const diff = (hTeam.ovr + 1.5 - aTeam.ovr) * 0.06;
+          hg = Math.max(0, Math.round(Math.random() * 2.4 + diff));
+          ag = Math.max(0, Math.round(Math.random() * 2.1 - diff));
+          if (hg > 0) hTeam.starGoals = (hTeam.starGoals || 0) + (Math.random() < 0.6 ? 1 : 0);
+          if (ag > 0) aTeam.starGoals = (aTeam.starGoals || 0) + (Math.random() < 0.6 ? 1 : 0);
+        }
+
+        m.played = true;
+        m.homeGoals = hg;
+        m.awayGoals = ag;
+
+        hTeam.p++; aTeam.p++;
+        hTeam.gf += hg; hTeam.ga += ag;
+        aTeam.gf += ag; aTeam.ga += hg;
+
+        if (hg > ag) {
+          hTeam.w++; hTeam.pts += 3; hTeam.form.push('W');
+          aTeam.l++; aTeam.form.push('L');
+        } else if (hg < ag) {
+          aTeam.w++; aTeam.pts += 3; aTeam.form.push('W');
+          hTeam.l++; hTeam.form.push('L');
+        } else {
+          hTeam.d++; hTeam.pts += 1; hTeam.form.push('D');
+          aTeam.d++; aTeam.pts += 1; aTeam.form.push('D');
+        }
+      });
+
+      // 自クラブの収支＆サポーター増減
+      const myGoals = match.isHome ? match.homeGoals : match.awayGoals;
+      const oppGoals = match.isHome ? match.awayGoals : match.homeGoals;
+      const won = myGoals > oppGoals;
+      const drew = myGoals === oppGoals;
+
+      const ticketIncome = match.isHome ? Math.round((league.ticketBase + state.supporters * 0.18) * (0.8 + state.facilities.stadium * 0.35)) : 0;
+      const prizeIncome = won ? (league.prizeWin + sponsor.winBonus) : 0;
+      const sponsorIncome = sponsor.perMatch;
+      const salaryCost = Math.round(state.squad.reduce((a, p) => a + p.salary, 0) / 7);
+      const net = ticketIncome + prizeIncome + sponsorIncome - salaryCost;
+
+      state.funds = Math.max(0, state.funds + net);
+
+      const suppGain = Math.round((won ? 45 : drew ? 15 : -10) * (1 + (state.facilities.pr - 1) * 0.35) * (1 + state.tier * 0.5));
+      state.supporters = Math.max(50, state.supporters + suppGain);
+
+      // 試合後の軽いスタミナ回復（ベンチ選手）＆調子変動
+      state.squad.forEach((p, idx) => {
+        if (idx >= 11) p.stamina = Math.min(100, p.stamina + 20);
+        else p.stamina = Math.min(100, p.stamina + 6);
+        if (Math.random() < 0.3) p.form = Math.max(1, Math.min(5, p.form + randInt(-1, 1)));
+      });
+
+      state.round++;
+      state.trainedThisRound = false;
+      state.scoutedThisRound = false;
+      match = null;
+
+      saveGame(false);
+      renderAll();
+
+      showToast(`試合収支: ${net >= 0 ? '+' : ''}${formatMoney(net)}（サポーター ${suppGain >= 0 ? '+' : ''}${suppGain}人）`, net >= 0 ? 'success' : 'warning');
+
+      if (state.round >= 7) {
+        setTimeout(openSeasonEndModal, 500);
+      }
+    }
+
+    /* =========================================================================
+       シーズン総括＆昇格セレモニー
+    ========================================================================= */
+    function launchConfetti() {
+      const colors = ['#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#ffffff'];
+      for (let i = 0; i < 45; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.backgroundColor = pick(colors);
+        el.style.animationDuration = (2 + Math.random() * 2.2) + 's';
+        el.style.animationDelay = (Math.random() * 0.6) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4800);
+      }
+    }
+
+    function openSeasonEndModal() {
+      const league = LEAGUES[state.tier];
+      const standings = getSortedStandings();
+      const myRank = standings.findIndex(t => t.isUser) + 1;
+      const myTeam = state.teams.find(t => t.isUser);
+      const sponsor = SPONSORS.find(s => s.id === state.sponsorId) || SPONSORS[0];
+
+      let nextTier = state.tier;
+      let resultText = '残留';
+      let titleText = `シーズン${state.season} 終了`;
+      let bonusMoney = 0;
+      let licenseBlocked = false;
+
+      if (state.tier === 5 && myRank === 1) {
+        resultText = '👑 J1リーグ優勝！';
+        titleText = '🏆 悲願のJ1リーグ制覇！！';
+        bonusMoney = league.prizeTitle + sponsor.promoBonus;
+        state.titles++;
+        launchConfetti();
+        Sound.playGoal();
+      } else if (league.promoSlots > 0 && myRank <= league.promoSlots) {
+        if (state.facilities.stadium >= league.nextLicenseStadium) {
+          nextTier = state.tier + 1;
+          resultText = myRank === 1 ? `🏆 優勝＆${LEAGUES[nextTier].short}昇格` : `⬆️ ${LEAGUES[nextTier].short}昇格`;
+          titleText = `🎉 ${LEAGUES[nextTier].name} 昇格決定！`;
+          bonusMoney = (myRank === 1 ? league.prizeTitle : Math.round(league.prizeTitle * 0.5)) + sponsor.promoBonus;
+          if (myRank === 1) state.titles++;
+          launchConfetti();
+          Sound.playGoal();
+        } else {
+          licenseBlocked = true;
+          resultText = 'ライセンス不足で残留';
+          titleText = '⚠️ クラブライセンス不足により昇格見送り';
+        }
+      } else if (league.releSlots > 0 && myRank > (8 - league.releSlots)) {
+        nextTier = Math.max(0, state.tier - 1);
+        resultText = `⬇️ ${LEAGUES[nextTier].short}降格`;
+        titleText = `無念の ${LEAGUES[nextTier].name} 降格…`;
+      }
+
+      document.getElementById('seasonEndTitle').textContent = titleText;
+      document.getElementById('seasonEndSubtitle').textContent = `${state.tier === 0 ? state.club.prefecture + 'リーグ' : league.name} 最終順位: ${myRank}位（勝点 ${myTeam.pts}）`;
+
+      // ユース選手昇格
+      const youthPlayer = createPlayer(pick(['DF','MF','FW']), LEAGUES[state.tier].baseOvr - 2 + state.facilities.youth * 2, false, [18, 19]);
+
+      document.getElementById('seasonEndDetails').innerHTML = `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 flex justify-between items-center text-sm">
+          <span class="text-slate-400">最終結果</span>
+          <span class="font-black text-emerald-400">${resultText}</span>
+        </div>
+        ${licenseBlocked ? `
+          <div class="bg-rose-950/50 border border-rose-500/40 rounded-2xl p-3.5 text-xs text-rose-200">
+            昇格圏内に入りましたが、スタジアムLv${league.nextLicenseStadium}以上のライセンス要件を満たせなかったため昇格が見送られました。「経営」からスタジアムを拡張しましょう！
+          </div>
+        ` : ''}
+        ${bonusMoney > 0 ? `
+          <div class="bg-slate-950/70 border border-amber-500/30 rounded-2xl p-4 flex justify-between items-center text-sm">
+            <span class="text-slate-400">優勝・昇格ボーナス</span>
+            <span class="font-black text-amber-400">+${formatMoney(bonusMoney)}</span>
+          </div>
+        ` : ''}
+        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 text-xs">
+          <div class="text-emerald-400 font-bold mb-1">🌱 ユースアカデミー昇格選手</div>
+          <div class="text-white font-bold">${youthPlayer.pos} ${youthPlayer.name} (${youthPlayer.age}歳 / OVR ${youthPlayer.ovr}) がトップチームに昇格します！</div>
+        </div>
+      `;
+
+      const modal = document.getElementById('seasonEndModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('nextSeasonBtn').onclick = () => {
+        Sound.playClick();
+        // 履歴保存
+        state.history.push({
+          season: state.season,
+          tierName: state.tier === 0 ? state.club.prefecture + 'L' : league.short,
+          rank: myRank,
+          pts: myTeam.pts,
+          result: resultText
+        });
+
+        state.funds += bonusMoney;
+        state.tier = nextTier;
+        state.season++;
+        state.round = 0;
+        state.trainedThisRound = false;
+        state.scoutedThisRound = false;
+
+        // 選手の加齢・ゴールリセット・体力全回復
+        state.squad.forEach(p => {
+          p.age++;
+          p.goals = 0;
+          p.stamina = 100;
+        });
+        if (state.squad.length < 22) state.squad.push(youthPlayer);
+
+        // 新リーグ生成
+        state.teams = generateLeagueTeams(state.tier, { ...state.club, squad: state.squad });
+        state.fixtures = generateFixtures(state.teams);
+        state.market = generateTransferMarket(state.tier);
+
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeTab = 'home';
+        saveGame(false);
+        renderAll();
+        showToast(`${state.season}年目シーズンが開幕しました！`, 'success');
+      };
+    }
+
+    /* =========================================================================
+       クラブ設立画面（初回起動）
+    ========================================================================= */
+    const setupState = {
+      prefecture: '京都府',
+      name: 'FC 京都ユナイテッド',
+      primary: '#10b981',
+      secondary: '#ffffff',
+      shape: 'shield',
+      pattern: 'stripe'
+    };
+
+    function openSetupScreen() {
+      const prefSelect = document.getElementById('setupPrefecture');
+      prefSelect.innerHTML = PREFECTURES.map(p => `<option value="${p}" ${p === setupState.prefecture ? 'selected' : ''}>${p}</option>`).join('');
+      document.getElementById('setupClubName').value = setupState.name;
+
+      const renderPickers = () => {
+        document.getElementById('primaryColorPicker').innerHTML = COLOR_PALETTE.slice(0, 8).map(c => `
+          <button type="button" data-c="${c}" class="p-color w-7 h-7 rounded-full border-2 ${setupState.primary === c ? 'border-white scale-110' : 'border-transparent'}" style="background:${c}"></button>
+        `).join('');
+        document.getElementById('secondaryColorPicker').innerHTML = ['#ffffff','#0f172a','#f59e0b','#38bdf8','#f43f5e'].map(c => `
+          <button type="button" data-c="${c}" class="s-color w-7 h-7 rounded-full border-2 ${setupState.secondary === c ? 'border-emerald-400 scale-110' : 'border-slate-700'}" style="background:${c}"></button>
+        `).join('');
+
+        document.querySelectorAll('.p-color').forEach(b => b.onclick = () => { setupState.primary = b.dataset.c; renderPickers(); updateSetupPreview(); });
+        document.querySelectorAll('.s-color').forEach(b => b.onclick = () => { setupState.secondary = b.dataset.c; renderPickers(); updateSetupPreview(); });
+      };
+
+      const updateSetupPreview = () => {
+        document.getElementById('setupEmblemPreview').innerHTML = generateEmblemSVG(setupState, 130);
+        document.getElementById('setupClubNamePreview').textContent = setupState.name || '名称未設定';
+        document.getElementById('setupPrefPreview').textContent = `${setupState.prefecture}リーグ 所属予定`;
+      };
+
+      prefSelect.onchange = (e) => {
+        setupState.prefecture = e.target.value;
+        const shortPref = setupState.prefecture.replace(/[都道府県]$/, '');
+        setupState.name = `FC ${shortPref}ユナイテッド`;
+        document.getElementById('setupClubName').value = setupState.name;
+        updateSetupPreview();
+      };
+
+      document.getElementById('setupClubName').oninput = (e) => {
+        setupState.name = e.target.value;
+        updateSetupPreview();
+      };
+
+      document.getElementById('setupShape').onchange = (e) => { setupState.shape = e.target.value; updateSetupPreview(); };
+      document.getElementById('setupPattern').onchange = (e) => { setupState.pattern = e.target.value; updateSetupPreview(); };
+
+      document.getElementById('randomSetupBtn').onclick = () => {
+        Sound.playClick();
+        const pref = pick(PREFECTURES);
+        const shortPref = pref.replace(/[都道府県]$/, '');
+        const suffix = pick(['ユナイテッド','SC','アスレチック','ブレイズ','ヴァーミリオン','レジェンズ','FC']);
+        setupState.prefecture = pref;
+        setupState.name = suffix === 'FC' ? `FC ${shortPref}` : `${shortPref}${suffix}`;
+        setupState.primary = pick(COLOR_PALETTE.slice(0, 8));
+        setupState.secondary = pick(['#ffffff','#0f172a','#f59e0b']);
+        setupState.shape = pick(['shield','circle','hex','diamond']);
+        setupState.pattern = pick(['stripe','sash','half','hoop']);
+
+        prefSelect.value = setupState.prefecture;
+        document.getElementById('setupClubName').value = setupState.name;
+        document.getElementById('setupShape').value = setupState.shape;
+        document.getElementById('setupPattern').value = setupState.pattern;
+        renderPickers();
+        updateSetupPreview();
+      };
+
+      document.getElementById('startClubBtn').onclick = () => {
+        const name = document.getElementById('setupClubName').value.trim();
+        if (!name) return showToast('クラブ名を入力してください', 'warning');
+        Sound.playWhistle(false);
+        setupState.name = name;
+        initNewGame(setupState);
+        document.getElementById('setupScreen').classList.add('hidden');
+        document.getElementById('appLayout').classList.remove('hidden');
+        renderAll();
+        showToast(`${name} が設立されました！J1を目指して頑張ろう！`, 'success');
+      };
+
+      renderPickers();
+      updateSetupPreview();
+      document.getElementById('setupScreen').classList.remove('hidden');
+      document.getElementById('appLayout').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       イベントリスナー登録＆初期化
+    ========================================================================= */
+    window.addEventListener('resize', () => {
+      if (match) resizeMatchCanvas();
+    });
+
+    window.onload = () => {
+      // 試合コントロール系リスナー
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.onclick = () => { Sound.playClick(); updateSpeedButtons(parseInt(btn.dataset.speed, 10)); };
+      });
+      document.querySelectorAll('.mentality-btn').forEach(btn => {
+        btn.onclick = () => { Sound.playClick(); updateMentalityButtons(btn.dataset.mentality); };
+      });
+      document.getElementById('matchSkipBtn').onclick = () => {
+        if (!match || match.finished) return;
+        Sound.playClick();
+        while (!match.finished) simulateMinute();
+      };
+      document.getElementById('finishMatchBtn').onclick = () => {
+        Sound.playClick();
+        finalizeMatchAndReturn();
+      };
+
+      // 試合中の選手交代モーダル
+      let subOutIdx = null, subInIdx = null;
+      const renderSubModal = () => {
+        const pitchList = document.getElementById('subOnPitchList');
+        const benchList = document.getElementById('subBenchList');
+        pitchList.innerHTML = state.squad.slice(0, 11).map((p, idx) => `
+          <button data-out="${idx}" class="w-full text-left p-2 rounded-xl border text-xs flex justify-between items-center ${subOutIdx === idx ? 'bg-rose-500/20 border-rose-400' : 'bg-slate-800/70 border-slate-700'}">
+            <span class="font-bold text-white">${p.pos} ${p.name} (${p.ovr})</span>
+            <span class="${p.stamina < 55 ? 'text-rose-400' : 'text-emerald-400'} font-bold">${p.stamina}%</span>
+          </button>
+        `).join('');
+        benchList.innerHTML = state.squad.slice(11).map((p, i) => {
+          const idx = i + 11;
+          return `
+            <button data-in="${idx}" class="w-full text-left p-2 rounded-xl border text-xs flex justify-between items-center ${subInIdx === idx ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-800/70 border-slate-700'}">
+              <span class="font-bold text-white">${p.pos} ${p.name} (${p.ovr})</span>
+              <span class="text-emerald-400 font-bold">${p.stamina}%</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { subOutIdx = parseInt(b.dataset.out, 10); renderSubModal(); });
+        document.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { subInIdx = parseInt(b.dataset.in, 10); renderSubModal(); });
+        document.getElementById('executeSubBtn').disabled = (subOutIdx === null || subInIdx === null);
+      };
+
+      document.getElementById('openSubPanelBtn').onclick = () => {
+        if (!match || match.finished || match.subsLeft <= 0) return showToast('交代枠が残っていません', 'warning');
+        subOutIdx = null; subInIdx = null;
+        renderSubModal();
+        const m = document.getElementById('subModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      };
+      document.getElementById('closeSubModalBtn').onclick = () => {
+        const m = document.getElementById('subModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      };
+      document.getElementById('executeSubBtn').onclick = () => {
+        if (subOutIdx === null || subInIdx === null || !match || match.subsLeft <= 0) return;
+        const outP = state.squad[subOutIdx];
+        const inP = state.squad[subInIdx];
+        state.squad[subOutIdx] = inP;
+        state.squad[subInIdx] = outP;
+        match.subsLeft--;
+        document.getElementById('subsRemainingText').textContent = match.subsLeft;
+        addCommentary(match.minute, `🔄 選手交代：${outP.name} に代わり ${inP.name} を投入！`, 'info');
+        const m = document.getElementById('subModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        Sound.playClick();
+      };
+
+      // サウンド切替・保存・初期化
+      const toggleSound = () => {
+        Sound.enabled = !Sound.enabled;
+        const label = Sound.enabled ? '🔊 ON' : '🔇 OFF';
+        document.getElementById('soundToggleDesktop').textContent = label;
+        document.getElementById('soundToggleMobile').textContent = Sound.enabled ? '🔊' : '🔇';
+      };
+      document.getElementById('soundToggleDesktop').onclick = toggleSound;
+      document.getElementById('soundToggleMobile').onclick = toggleSound;
+      document.getElementById('manualSaveBtn').onclick = () => saveGame(true);
+      document.getElementById('resetGameBtn').onclick = () => {
+        openConfirm('セーブデータの初期化', '現在のクラブデータを削除し、最初から新しくクラブを設立しますか？', () => {
+          localStorage.removeItem(SAVE_KEY);
+          state = null;
+          openSetupScreen();
+        });
+      };
+
+      // 起動判定
+      if (loadGame()) {
+        document.getElementById('appLayout').classList.remove('hidden');
+        renderAll();
+      } else {
+        openSetupScreen();
+      }
+    };
+  </script>
+</body>
+</html>
