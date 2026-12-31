@@ -350,77 +350,99 @@
     'use strict';
 
     /* =========================================================================
-       0. ユーティリティ & 効果音（Web Audio API）
+       1. 基本定数・ユーティリティ・効果音・2025日本サッカーピラミッド
     ========================================================================= */
-    const SAVE_KEY = 'road_to_j1_save_v3';
+    const SAVE_KEY = 'road_to_j1_save_v2025';
 
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-    function randInt(lo, hi) { return Math.floor(Math.random() * (hi - lo + 1)) + lo; }
-    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-    function hashStr(s) {
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function hashStr(str) {
       let h = 2166136261;
+      const s = String(str || '');
       for (let i = 0; i < s.length; i++) {
         h ^= s.charCodeAt(i);
         h = Math.imul(h, 16777619);
       }
-      return Math.abs(h);
+      return h >>> 0;
     }
-    function formatMoney(manYen) {
-      const n = Math.round(manYen || 0);
-      if (Math.abs(n) >= 10000) {
-        const oku = (n / 10000).toFixed(2).replace(/\.00$/, '');
-        return oku + '億円';
-      }
-      return n.toLocaleString() + '万円';
-    }
+
     function escapeHtml(str) {
       return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatMoney(man) {
+      const n = Math.round(Number(man) || 0);
+      const sign = n < 0 ? '-' : '';
+      const abs = Math.abs(n);
+      if (abs >= 10000) {
+        const oku = Math.floor(abs / 10000);
+        const rem = abs % 10000;
+        return sign + oku + '億' + (rem > 0 ? rem.toLocaleString() + '万円' : '円');
+      }
+      return sign + abs.toLocaleString() + '万円';
     }
 
     const Sound = {
       enabled: true,
       ctx: null,
-      ensureCtx() {
-        try {
-          if (!this.ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) this.ctx = new AC();
-          }
-          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-        } catch (e) {}
+      getCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
       },
       tone(freq, dur, type, vol) {
         if (!this.enabled) return;
         try {
-          this.ensureCtx();
-          if (!this.ctx) return;
-          const o = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          o.type = type || 'sine';
-          o.frequency.value = freq;
-          g.gain.setValueAtTime(vol || 0.06, this.ctx.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-          o.connect(g); g.connect(this.ctx.destination);
-          o.start(); o.stop(this.ctx.currentTime + dur);
+          const ctx = this.getCtx();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(vol || 0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (dur || 0.1));
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + (dur || 0.1));
         } catch (e) {}
       },
-      playClick() { this.tone(540, 0.06, 'triangle', 0.05); },
-      playWhistle() { this.tone(2400, 0.16, 'sine', 0.05); setTimeout(() => this.tone(2650, 0.18, 'sine', 0.05), 110); },
+      playClick() { this.tone(520, 0.05, 'triangle', 0.04); },
       playGoal() {
-        this.tone(523, 0.12, 'triangle', 0.08);
-        setTimeout(() => this.tone(659, 0.12, 'triangle', 0.08), 90);
-        setTimeout(() => this.tone(784, 0.25, 'triangle', 0.09), 180);
+        this.tone(523.25, 0.12, 'triangle', 0.07);
+        setTimeout(() => this.tone(659.25, 0.12, 'triangle', 0.07), 90);
+        setTimeout(() => this.tone(783.99, 0.22, 'triangle', 0.08), 180);
+      },
+      playWhistle() {
+        this.tone(2400, 0.14, 'sine', 0.04);
+        setTimeout(() => this.tone(2550, 0.22, 'sine', 0.04), 160);
       }
     };
 
-    /* =========================================================================
-       1. 実在の日本サッカーピラミッドデータ（2025シーズン準拠）
-    ========================================================================= */
     const PREFECTURES = [
       '北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県',
-      '茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県',
-      '新潟県','富山県','石川県','福井県','山梨県','長野県',
+      '茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','山梨県',
+      '新潟県','富山県','石川県','福井県','長野県',
       '岐阜県','静岡県','愛知県','三重県',
       '滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県',
       '鳥取県','島根県','岡山県','広島県','山口県',
@@ -430,10 +452,10 @@
 
     const PREF_TO_REGION = {
       '北海道':'hokkaido',
-      '青森県':'tohoku','岩手県':'tohoku','宮城県':'tohoku','秋田県':'tohoku','山形県':'tohoku','福島県':'tohoku',
-      '茨城県':'kanto','栃木県':'kanto','群馬県':'kanto','埼玉県':'kanto','千葉県':'kanto','東京都':'kanto','神奈川県':'kanto',
+      '青森県':'tohoku_n','岩手県':'tohoku_n','秋田県':'tohoku_n',
+      '宮城県':'tohoku_s','山形県':'tohoku_s','福島県':'tohoku_s',
+      '茨城県':'kanto','栃木県':'kanto','群馬県':'kanto','埼玉県':'kanto','千葉県':'kanto','東京都':'kanto','神奈川県':'kanto','山梨県':'kanto',
       '新潟県':'hokushinetsu','富山県':'hokushinetsu','石川県':'hokushinetsu','福井県':'hokushinetsu','長野県':'hokushinetsu',
-      '山梨県':'kanto',
       '岐阜県':'tokai','静岡県':'tokai','愛知県':'tokai','三重県':'tokai',
       '滋賀県':'kansai','京都府':'kansai','大阪府':'kansai','兵庫県':'kansai','奈良県':'kansai','和歌山県':'kansai',
       '鳥取県':'chugoku','島根県':'chugoku','岡山県':'chugoku','広島県':'chugoku','山口県':'chugoku',
@@ -443,271 +465,426 @@
 
     const REAL_LEAGUES = {
       j1: {
-        key:'j1', name:'明治安田J1リーグ', short:'J1', level:8, count:20, rounds:2, ovrMin:72, ovrMax:82,
-        promoSpots:0, relegSpots:3, licenseStadium:5, color:'#f59e0b',
-        clubs: [
-          '鹿島アントラーズ','浦和レッズ','柏レイソル','FC東京','東京ヴェルディ',
-          'FC町田ゼルビア','川崎フロンターレ','横浜F・マリノス','横浜FC','湘南ベルマーレ',
-          'アルビレックス新潟','清水エスパルス','名古屋グランパス','京都サンガF.C.','ガンバ大阪',
-          'セレッソ大阪','ヴィッセル神戸','ファジアーノ岡山','サンフレッチェ広島','アビスパ福岡'
-        ]
+        key:'j1', name:'明治安田J1リーグ', short:'J1', level:8, count:20, rounds:2, ovrMin:72, ovrMax:82, promoSpots:0, relegSpots:3,
+        clubs:['ヴィッセル神戸','サンフレッチェ広島','FC町田ゼルビア','ガンバ大阪','鹿島アントラーズ','東京ヴェルディ','FC東京','川崎フロンターレ','横浜F・マリノス','セレッソ大阪','名古屋グランパス','アビスパ福岡','浦和レッズ','京都サンガF.C.','湘南ベルマーレ','アルビレックス新潟','柏レイソル','清水エスパルス','横浜FC','ファジアーノ岡山']
       },
       j2: {
-        key:'j2', name:'明治安田J2リーグ', short:'J2', level:7, count:20, rounds:2, ovrMin:63, ovrMax:72,
-        promoSpots:3, relegSpots:3, licenseStadium:4, color:'#38bdf8',
-        clubs: [
-          '北海道コンサドーレ札幌','ベガルタ仙台','ブラウブリッツ秋田','モンテディオ山形','いわきFC',
-          '水戸ホーリーホック','RB大宮アルディージャ','ジェフユナイテッド千葉','ヴァンフォーレ甲府','カターレ富山',
-          'ジュビロ磐田','藤枝MYFC','レノファ山口FC','徳島ヴォルティス','愛媛FC',
-          'FC今治','サガン鳥栖','V・ファーレン長崎','ロアッソ熊本','大分トリニータ'
-        ]
+        key:'j2', name:'明治安田J2リーグ', short:'J2', level:7, count:20, rounds:2, ovrMin:64, ovrMax:73, promoSpots:3, relegSpots:3,
+        clubs:['ジュビロ磐田','北海道コンサドーレ札幌','サガン鳥栖','V・ファーレン長崎','モンテディオ山形','ベガルタ仙台','ジェフユナイテッド千葉','徳島ヴォルティス','いわきFC','ブラウブリッツ秋田','レノファ山口FC','ロアッソ熊本','藤枝MYFC','ヴァンフォーレ甲府','水戸ホーリーホック','大分トリニータ','愛媛FC','RB大宮アルディージャ','FC今治','カターレ富山']
       },
       j3: {
-        key:'j3', name:'明治安田J3リーグ', short:'J3', level:6, count:20, rounds:2, ovrMin:55, ovrMax:64,
-        promoSpots:3, relegSpots:2, licenseStadium:3, color:'#10b981',
-        clubs: [
-          'ヴァンラーレ八戸','福島ユナイテッドFC','ザスパ群馬','栃木SC','栃木シティ',
-          'SC相模原','松本山雅FC','AC長野パルセイロ','ツエーゲン金沢','アスルクラロ沼津',
-          'FC岐阜','FC大阪','奈良クラブ','ガイナーレ鳥取','カマタマーレ讃岐',
-          '高知ユナイテッドSC','ギラヴァンツ北九州','テゲバジャーロ宮崎','鹿児島ユナイテッドFC','FC琉球'
-        ]
+        key:'j3', name:'明治安田J3リーグ', short:'J3', level:6, count:20, rounds:2, ovrMin:56, ovrMax:65, promoSpots:3, relegSpots:2,
+        clubs:['栃木SC','鹿児島ユナイテッドFC','ザスパ群馬','松本山雅FC','福島ユナイテッドFC','FC大阪','ギラヴァンツ北九州','FC岐阜','SC相模原','アスルクラロ沼津','ヴァンラーレ八戸','ツエーゲン金沢','ガイナーレ鳥取','FC琉球','テゲバジャーロ宮崎','カマタマーレ讃岐','奈良クラブ','AC長野パルセイロ','栃木シティ','高知ユナイテッドSC']
       },
       jfl: {
-        key:'jfl', name:'日本フットボールリーグ(JFL)', short:'JFL', level:5, count:16, rounds:2, ovrMin:48, ovrMax:57,
-        promoSpots:2, relegSpots:2, licenseStadium:2, color:'#a78bfa',
-        clubs: [
-          'ラインメール青森','いわてグルージャ盛岡','クリアソン新宿','横河武蔵野FC',
-          'ブリオベッカ浦安・市川','Y.S.C.C.横浜','Honda FC','ヴィアティン三重',
-          'アトレチコ鈴鹿','マルヤス岡崎','レイラック滋賀FC','FCティアモ枚方',
-          '飛鳥FC','ミネベアミツミFC','沖縄SV','ヴェルスパ大分'
-        ]
+        key:'jfl', name:'日本フットボールリーグ（JFL）', short:'JFL', level:5, count:16, rounds:2, ovrMin:49, ovrMax:58, promoSpots:2, relegSpots:2,
+        clubs:['いわてグルージャ盛岡','Y.S.C.C.横浜','Honda FC','ブリオベッカ浦安・市川','レイラック滋賀','ヴィアティン三重','ラインメール青森','アトレチコ鈴鹿','ヴェルスパ大分','沖縄SV','クリアソン新宿','FCティアモ枚方','横河武蔵野FC','FCマルヤス岡崎','ミネベアミツミFC','飛鳥FC']
       },
       hokkaido_1: {
-        key:'hokkaido_1', name:'北海道サッカーリーグ', short:'北海道', level:4, count:8, rounds:2, ovrMin:42, ovrMax:50, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['北海道十勝スカイアース','BTOP北海道','ノルブリッツ北海道FC','札幌蹴球団','ASC北海道','R.シュペルブ釧路','日本製鉄室蘭','s.c.SAPPORO']
+        key:'hokkaido_1', name:'北海道サッカーリーグ', short:'北海道', level:4, count:8, rounds:2, ovrMin:41, ovrMax:50, promoSpots:1, relegSpots:2,
+        clubs:['北海道十勝スカイアース','BTOP北海道','札幌蹴球団','札大GP','ノルブリッツ北海道','日本製鉄室蘭サッカー部','ASC北海道','CANALE小樽']
       },
       tohoku_1: {
-        key:'tohoku_1', name:'東北社会人リーグ1部', short:'東北1部', level:4, count:10, rounds:2, ovrMin:42, ovrMax:50, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['コバルトーレ女川','ブランデュー弘前FC','富士クラブ2003','仙台SASUKE.FC','一目千本桜FC','七ヶ浜SC','専大北上クラブ','FCガンジュ岩手','FC La U.de 仙台','ボゴーレ.D.津軽FC']
+        key:'tohoku_1', name:'東北社会人サッカーリーグ1部', short:'東北1部', level:4, count:10, rounds:2, ovrMin:41, ovrMax:50, promoSpots:1, relegSpots:2,
+        clubs:['ブランデュー弘前FC','コバルトーレ女川','ひとめぼれFC','富士クラブ2003','仙台SASUKE.FC','七ヶ浜SC','みちのく仙台FC','ボゴーレ.D.津軽FC','奥州ユナイテッドFC','FC La U. de Sendai']
       },
       tohoku_2n: {
-        key:'tohoku_2n', name:'東北社会人リーグ2部北', short:'東北2部北', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:1, relegSpots:1, next:'tohoku_1', color:'#60a5fa',
-        clubs:['猿田興業','秋田FCカンビアーレ','秋田大学医学部SC','水沢SC','大宮SC','盛岡ゼブラ','ヌ・ペーレ平泉前沢','北都銀行']
+        key:'tohoku_2n', name:'東北社会人サッカーリーグ2部北', short:'東北2部北', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:2, relegSpots:2,
+        clubs:['日本製鉄釜石サッカー部','秋田FCカンビアーレ','大宮クラブ','TDK親和会サッカー部','盛岡ゼブラ','猿田興業サッカー部','ラスィーボ青森','遠野クラブ']
       },
       tohoku_2s: {
-        key:'tohoku_2s', name:'東北社会人リーグ2部南', short:'東北2部南', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:1, relegSpots:1, next:'tohoku_1', color:'#60a5fa',
-        clubs:['メリー','FCプリメーロ福島','リコーインダストリー東北','シャンオーレ郡山FC','磐城FC','いわき古河FC','仙台中田SC','山形BB']
+        key:'tohoku_2s', name:'東北社会人サッカーリーグ2部南', short:'東北2部南', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:2, relegSpots:2,
+        clubs:['メリー','いわき古河FC','FCプリメーロ福島','大山サッカークラブ','仙台大クラブ','バンディッツいわきFC','リコーインダストリー東北','シャンオーレ郡山FC']
       },
       kanto_1: {
-        key:'kanto_1', name:'関東サッカーリーグ1部', short:'関東1部', level:4, count:10, rounds:2, ovrMin:44, ovrMax:52, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['東京ユナイテッドFC','VONDS市原FC','南葛SC','東京23FC','流通経済大学ドラゴンズ龍ケ崎','ジョイフル本田つくばFC','東邦チタニウム','桐蔭横浜大学FC','日本大学N.','エリース豊島FC']
+        key:'kanto_1', name:'関東サッカーリーグ1部', short:'関東1部', level:4, count:10, rounds:2, ovrMin:43, ovrMax:52, promoSpots:1, relegSpots:2,
+        clubs:['VONDS市原FC','東京23FC','東京ユナイテッドFC','南葛SC','ジョイフル本田つくばFC','東邦チタニウム','エリース豊島FC','桐蔭横浜大学FC','流通経済大学ドラゴンズ龍ケ崎','日本大学N.']
       },
       kanto_2: {
-        key:'kanto_2', name:'関東サッカーリーグ2部', short:'関東2部', level:3, count:10, rounds:2, ovrMin:38, ovrMax:46, promoSpots:2, relegSpots:2, next:'kanto_1', color:'#60a5fa',
-        clubs:['日立ビルシステム','横浜猛蹴','厚木はやぶさFC','ヴェルフェ矢板','COEDO KAWAGOE F.C','境トリニタス','tonan前橋','流通経済大学FC','SHIBUYA CITY FC','東京国際大学FC']
+        key:'kanto_2', name:'関東サッカーリーグ2部', short:'関東2部', level:3, count:10, rounds:2, ovrMin:38, ovrMax:46, promoSpots:2, relegSpots:2,
+        clubs:['厚木はやぶさFC','日立ビルシステム','COEDO KAWAGOE F.C','山梨学院大学PEGASUS','横浜猛蹴','tonan前橋','境トリニタス','SHIBUYA CITY FC','エスペランサSC','EDO ALL UNITED']
       },
       hokushinetsu_1: {
-        key:'hokushinetsu_1', name:'北信越フットボールリーグ1部', short:'北信越1部', level:4, count:8, rounds:2, ovrMin:42, ovrMax:50, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['福井ユナイテッドFC','富山新庄クラブ','JAPANサッカーカレッジ','アルティスタ浅間','新潟医療福祉大学FC','SR Komatsu','坂井フェニックス','北陸大学フューチャーズ']
+        key:'hokushinetsu_1', name:'北信越フットボールリーグ1部', short:'北信越1部', level:4, count:8, rounds:2, ovrMin:41, ovrMax:50, promoSpots:1, relegSpots:2,
+        clubs:['福井ユナイテッドFC','富山新庄クラブ','JAPANサッカーカレッジ','新潟医療福祉大学FC','アルティスタ浅間','坂井フェニックス','SR Komatsu','FCマツセロナ']
       },
       hokushinetsu_2: {
-        key:'hokushinetsu_2', name:'北信越フットボールリーグ2部', short:'北信越2部', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:2, relegSpots:2, next:'hokushinetsu_1', color:'#60a5fa',
-        clubs:['リベルタス千曲FC','アンテロープ塩尻','グランセナ新潟FC','FC北陸','エヌスタイル','富山新庄セカンド','長野エルザSC','FC上田ジェンシャン']
+        key:'hokushinetsu_2', name:'北信越フットボールリーグ2部', short:'北信越2部', level:3, count:8, rounds:2, ovrMin:36, ovrMax:44, promoSpots:2, relegSpots:2,
+        clubs:['アンテロープ塩尻','FC北陸','金沢学院大学FC','リベルタス千曲FC','CUPS聖籠','ヴァリエンテ富山','Nスタイル','大野FC']
       },
       tokai_1: {
-        key:'tokai_1', name:'東海社会人リーグ1部', short:'東海1部', level:4, count:8, rounds:2, ovrMin:43, ovrMax:51, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['FC刈谷','wyvern','FC伊勢志摩','藤枝市役所SC','矢崎バレンテFC','岳南Fモスペリオ','中京大学FC','静岡産業大学FC']
+        key:'tokai_1', name:'東海社会人サッカーリーグ1部', short:'東海1部', level:4, count:8, rounds:2, ovrMin:42, ovrMax:51, promoSpots:1, relegSpots:2,
+        clubs:['FC刈谷','FC.ISE-SHIMA','wyvern','中京大学FC','矢崎バレンテFC','藤枝市役所サッカー部','SS伊豆','AS刈谷']
       },
       tokai_2: {
-        key:'tokai_2', name:'東海社会人リーグ2部', short:'東海2部', level:3, count:8, rounds:2, ovrMin:37, ovrMax:45, promoSpots:2, relegSpots:2, next:'tokai_1', color:'#60a5fa',
-        clubs:['SS伊豆','常葉大学浜松FC','名古屋SC','春日井クラブ','四日市大学FC','トヨタ蹴球団','浜松シティFC','FC Bombonera']
+        key:'tokai_2', name:'東海社会人サッカーリーグ2部', short:'東海2部', level:3, count:8, rounds:2, ovrMin:37, ovrMax:45, promoSpots:2, relegSpots:2,
+        clubs:['岳南Fモスペリオ','Chukyo univ.FC','東海学園FC','常葉大学浜松FC','名古屋サッカークラブ','トヨタ蹴球団','ラジルFC東三河','岐阜協立大学セカンド']
       },
       kansai_1: {
-        key:'kansai_1', name:'関西サッカーリーグ1部', short:'関西1部', level:4, count:8, rounds:2, ovrMin:43, ovrMax:51, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['アルテリーヴォ和歌山','Cento Cuore HARIMA','守山侍2000','おこしやす京都AC','FC BASARA HYOGO','神戸FC1970','VELAGO生駒','大阪商業大学FC']
+        key:'kansai_1', name:'関西サッカーリーグDivision1', short:'関西1部', level:4, count:8, rounds:2, ovrMin:42, ovrMax:51, promoSpots:1, relegSpots:2,
+        clubs:['アルテリーヴォ和歌山','Cento Cuore HARIMA','守山侍2000','おこしやす京都AC','FC BASARA HYOGO','関大FC2008','神戸FC1970','びわこ成蹊スポーツ大学HIRA']
       },
       kansai_2: {
-        key:'kansai_2', name:'関西サッカーリーグ2部', short:'関西2部', level:3, count:8, rounds:2, ovrMin:37, ovrMax:45, promoSpots:2, relegSpots:2, next:'kansai_1', color:'#60a5fa',
-        clubs:['関大FC2008','京都紫光SC','ルネス学園SC','ACミドルレンジ','阪南大クラブ','Laranja Kyoto','ディオス1995','高砂ミネイロFC']
+        key:'kansai_2', name:'関西サッカーリーグDivision2', short:'関西2部', level:3, count:8, rounds:2, ovrMin:37, ovrMax:45, promoSpots:2, relegSpots:2,
+        clubs:['FC.AWJ','阪南大クラブ','レイジェンド滋賀FC','高砂ミネイロFC','大阪経済大学FC','ルート11','京都紫光サッカークラブ','AS.Laranja Kyoto']
       },
       chugoku_1: {
-        key:'chugoku_1', name:'中国サッカーリーグ', short:'中国', level:4, count:10, rounds:2, ovrMin:42, ovrMax:50, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['福山シティFC','ベルガロッソいわみ','SRC広島','環太平洋大FC','Yonago Genki SC','廿日市FC','バンメル岡山','三菱自動車水島FC','宇部ヤーマン','NTN岡山']
+        key:'chugoku_1', name:'中国サッカーリーグ', short:'中国', level:4, count:10, rounds:2, ovrMin:41, ovrMax:50, promoSpots:1, relegSpots:2,
+        clubs:['福山シティFC','SRC広島','ベルガロッソいわみ','バレイン下関','環太平洋大学FC','三菱自動車水島FC','Yonago Genki SC','廿日市FC','バンメル鳥取','ENEOS水島']
       },
       shikoku_1: {
-        key:'shikoku_1', name:'四国サッカーリーグ', short:'四国', level:4, count:8, rounds:2, ovrMin:41, ovrMax:49, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['FC徳島','多度津FC','KUFC南国','レベニロッソNC','中村クラブ','アルヴェリオ高松','FC柳町','徳島セレクション']
+        key:'shikoku_1', name:'四国サッカーリーグ', short:'四国', level:4, count:8, rounds:2, ovrMin:40, ovrMax:49, promoSpots:1, relegSpots:2,
+        clubs:['FC徳島','多度津FC','アルヴェリオ高松','KUFC南国','レベニロッソNC','Llamas高知FC','中村クラブ','FC R,S,G']
       },
       kyushu_1: {
-        key:'kyushu_1', name:'九州サッカーリーグ', short:'九州', level:4, count:10, rounds:2, ovrMin:43, ovrMax:51, promoSpots:1, relegSpots:2, next:'jfl', color:'#34d399',
-        clubs:['ジェイリースFC','ヴェロスクロノス都農','FC延岡AGATA','日本製鉄大分','KMGホールディングスFC','川副クラブ','九州総合スポーツカレッジ','板付FC','海邦銀行SC','FC那覇']
+        key:'kyushu_1', name:'九州サッカーリーグ', short:'九州', level:4, count:10, rounds:2, ovrMin:42, ovrMax:51, promoSpots:1, relegSpots:2,
+        clubs:['ヴェロスクロノス都農','ジェイリースFC','FC延岡AGATA','Brew SAGA','KMGホールディングスFC','日本製鉄大分サッカー部','川副クラブ','NIFS KANOYA FC','三菱重工長崎SC','板付FC']
       }
     };
 
-    const PREF_CITY_SAMPLES = [
-      'セントラル','アトレチコ','レアル','ユナイテッド','フューチャー','サンズ','ウィングス',
-      'アスレチック','ブルー','レッド','フォルツァ','ヴィクトリア','エスペランサ','グローリー',
-      'ストライカーズ','アルビオン','オリンピア','リバーサイド','ベイサイド','イースト'
-    ];
+    const PREF_SUFFIXES_1 = ['蹴球団','ユナイテッド','シティFC','アスレチック','フェニックス','アルビオン','SC','レジェンド','ヴィクトリア','オリオンズ'];
+    const PREF_SUFFIXES_2 = ['フューチャーFC','ブレイズ','ウイングス','ネクストSC','スターズ','インパルス','ホライズン','フォルツァ','ヴェント','ソレイユ'];
 
-    function getPrefShort(pref) {
-      return pref.replace(/(都|府|県)$/, '');
+    function getShortPrefName(pref) {
+      if (!pref) return '県';
+      return pref === '北海道' ? '北海道' : pref.replace(/[都府県]$/, '');
+    }
+
+    function generatePrefClubs(pref, divNum) {
+      const base = getShortPrefName(pref);
+      const suffixes = divNum === 1 ? PREF_SUFFIXES_1 : PREF_SUFFIXES_2;
+      return suffixes.map(sf => base + sf);
     }
 
     function getRegionRoute(pref) {
-      const reg = PREF_TO_REGION[pref] || 'kanto';
-      if (reg === 'tohoku') {
-        const north = ['青森県','岩手県','秋田県'].includes(pref);
-        return ['pref2','pref1', north ? 'tohoku_2n' : 'tohoku_2s', 'tohoku_1','jfl','j3','j2','j1'];
-      }
-      if (['kanto','hokushinetsu','tokai','kansai'].includes(reg)) {
-        return ['pref2','pref1', reg + '_2', reg + '_1', 'jfl','j3','j2','j1'];
-      }
-      return ['pref2','pref1', reg + '_1', 'jfl','j3','j2','j1'];
+      const reg = PREF_TO_REGION[pref] || 'kansai';
+      const map = {
+        hokkaido:     ['pref2','pref1','hokkaido_1','jfl','j3','j2','j1'],
+        tohoku_n:     ['pref2','pref1','tohoku_2n','tohoku_1','jfl','j3','j2','j1'],
+        tohoku_s:     ['pref2','pref1','tohoku_2s','tohoku_1','jfl','j3','j2','j1'],
+        kanto:        ['pref2','pref1','kanto_2','kanto_1','jfl','j3','j2','j1'],
+        hokushinetsu: ['pref2','pref1','hokushinetsu_2','hokushinetsu_1','jfl','j3','j2','j1'],
+        tokai:        ['pref2','pref1','tokai_2','tokai_1','jfl','j3','j2','j1'],
+        kansai:       ['pref2','pref1','kansai_2','kansai_1','jfl','j3','j2','j1'],
+        chugoku:      ['pref2','pref1','chugoku_1','jfl','j3','j2','j1'],
+        shikoku:      ['pref2','pref1','shikoku_1','jfl','j3','j2','j1'],
+        kyushu:       ['pref2','pref1','kyushu_1','jfl','j3','j2','j1']
+      };
+      return map[reg] || map.kansai;
     }
 
     function getDivMeta(divKey, pref) {
-      const pShort = getPrefShort(pref || '東京都');
-      const route = getRegionRoute(pref || '東京都');
-      if (divKey === 'pref2') {
-        return {
-          key:'pref2', name: pShort + '社会人リーグ2部', short: pShort + '2部',
-          level:1, count:10, rounds:2, ovrMin:28, ovrMax:36, promoSpots:2, relegSpots:0,
-          next:'pref1', color:'#94a3b8'
-        };
-      }
+      if (REAL_LEAGUES[divKey]) return REAL_LEAGUES[divKey];
+      const sp = getShortPrefName(pref);
       if (divKey === 'pref1') {
-        return {
-          key:'pref1', name: pShort + '社会人リーグ1部', short: pShort + '1部',
-          level:2, count:10, rounds:2, ovrMin:33, ovrMax:41, promoSpots:1, relegSpots:2,
-          next: route[2], color:'#cbd5e1'
-        };
+        return { key:'pref1', name: (pref || '都道府県') + '社会人サッカーリーグ1部', short: sp + '1部', level:2, count:10, rounds:2, ovrMin:33, ovrMax:41, promoSpots:2, relegSpots:2 };
       }
-      return REAL_LEAGUES[divKey] || REAL_LEAGUES.j1;
-    }
-
-    function generatePrefClubs(pref, tier) {
-      const base = getPrefShort(pref);
-      const offset = tier === 1 ? 0 : 10;
-      const list = [];
-      for (let i = 0; i < 10; i++) {
-        const sfx = PREF_CITY_SAMPLES[(i + offset) % PREF_CITY_SAMPLES.length];
-        list.push(i % 2 === 0 ? (base + sfx + 'FC') : ('FC ' + base + sfx));
-      }
-      return list;
+      return { key:'pref2', name: (pref || '都道府県') + '社会人サッカーリーグ2部', short: sp + '2部', level:1, count:10, rounds:2, ovrMin:28, ovrMax:35, promoSpots:2, relegSpots:0 };
     }
 
     /* =========================================================================
-       2. フォーメーション（12種類・4-2-4含む）
+       2. 詳細ポジション・適正・フォーメーション（12種類・4-2-4含む）
     ========================================================================= */
+    const DETAILED_POS_LIST = ['GK','CB','SB','WB','DMF','CMF','OMF','SH','WG','CF'];
+    const DETAILED_POS_INFO = {
+      GK:  { code:'GK',  label:'ゴールキーパー', group:'GK', cls:'bg-amber-500/20 text-amber-300 border-amber-500/40',       px:50, py:90 },
+      CB:  { code:'CB',  label:'センターバック', group:'DF', cls:'bg-sky-500/20 text-sky-300 border-sky-500/40',           px:50, py:74 },
+      SB:  { code:'SB',  label:'サイドバック',   group:'DF', cls:'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',        px:19, py:70 },
+      WB:  { code:'WB',  label:'ウイングバック', group:'DF', cls:'bg-teal-500/20 text-teal-300 border-teal-500/40',        px:81, py:55 },
+      DMF: { code:'DMF', label:'ボランチ',       group:'MF', cls:'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', px:50, py:58 },
+      CMF: { code:'CMF', label:'セントラルMF',   group:'MF', cls:'bg-green-500/20 text-green-300 border-green-500/40',     px:50, py:43 },
+      OMF: { code:'OMF', label:'トップ下',       group:'MF', cls:'bg-lime-500/20 text-lime-300 border-lime-500/40',        px:50, py:28 },
+      SH:  { code:'SH',  label:'サイドハーフ',   group:'MF', cls:'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',  px:19, py:38 },
+      WG:  { code:'WG',  label:'ウイング',       group:'FW', cls:'bg-orange-500/20 text-orange-300 border-orange-500/40',  px:81, py:22 },
+      CF:  { code:'CF',  label:'センターFW',     group:'FW', cls:'bg-rose-500/20 text-rose-300 border-rose-500/40',        px:50, py:11 }
+    };
+
+    const BROAD_TO_DETAILED = {
+      GK: ['GK'],
+      DF: ['CB','SB','WB'],
+      MF: ['DMF','CMF','OMF','SH'],
+      FW: ['CF','WG']
+    };
+
+    const BASE_APTITUDE = {
+      GK:  { GK:3 },
+      CB:  { CB:3, SB:1, DMF:1 },
+      SB:  { SB:3, WB:2, CB:1, SH:1 },
+      WB:  { WB:3, SB:2, SH:2, WG:1 },
+      DMF: { DMF:3, CMF:2, CB:1 },
+      CMF: { CMF:3, DMF:2, OMF:2, SH:1 },
+      OMF: { OMF:3, CMF:2, CF:1, WG:1, SH:1 },
+      SH:  { SH:3, WG:2, WB:2, SB:1, OMF:1 },
+      WG:  { WG:3, SH:2, CF:2, OMF:1 },
+      CF:  { CF:3, WG:2, OMF:1 }
+    };
+
+    const EXTRA_TRIANGLE_CANDIDATES = {
+      GK:  [],
+      CB:  ['WB'],
+      SB:  ['DMF','WG'],
+      WB:  ['CMF'],
+      DMF: ['SB','OMF'],
+      CMF: ['WB','CF'],
+      OMF: ['DMF','WB'],
+      SH:  ['CMF','CF'],
+      WG:  ['SB','WB'],
+      CF:  ['SH','CMF']
+    };
+
+    const APTITUDE_META = {
+      3: { mark:'◎', label:'最適', mult:1.00, textCls:'text-emerald-300', badgeCls:'bg-emerald-500/25 text-emerald-300 border-emerald-400/70' },
+      2: { mark:'○', label:'得意', mult:0.94, textCls:'text-sky-300',     badgeCls:'bg-sky-500/20 text-sky-300 border-sky-400/60' },
+      1: { mark:'△', label:'対応', mult:0.85, textCls:'text-amber-300',   badgeCls:'bg-amber-500/20 text-amber-300 border-amber-400/50' },
+      0: { mark:'×', label:'不適', mult:0.68, textCls:'text-slate-500',   badgeCls:'bg-slate-900/70 text-slate-500 border-slate-700/60' }
+    };
+
+    function buildPosRatings(mainPos, seedVal) {
+      const mp = DETAILED_POS_INFO[mainPos] ? mainPos : 'CMF';
+      const r = {};
+      DETAILED_POS_LIST.forEach(k => { r[k] = 0; });
+      const base = BASE_APTITUDE[mp] || {};
+      Object.keys(base).forEach(k => { r[k] = base[k]; });
+      r[mp] = 3;
+      if (mp === 'GK') return r;
+
+      const s = typeof seedVal === 'number' ? Math.abs(seedVal) : Math.floor(Math.random() * 100000);
+      // ポリバレント補正（選手ごとにサブ適性に個性を付与）
+      const triKeys = Object.keys(r).filter(k => r[k] === 1);
+      if (triKeys.length && (s % 100) < 38) {
+        r[triKeys[(s >> 3) % triKeys.length]] = 2;
+      }
+      const extras = EXTRA_TRIANGLE_CANDIDATES[mp] || [];
+      if (extras.length && ((s >> 5) % 100) < 30) {
+        const ex = extras[(s >> 7) % extras.length];
+        if (r[ex] === 0) r[ex] = 1;
+      }
+      const cirKeys = Object.keys(r).filter(k => r[k] === 2);
+      if (cirKeys.length && ((s >> 9) % 100) < 16) {
+        r[cirKeys[(s >> 11) % cirKeys.length]] = 3;
+      }
+      return r;
+    }
+
+    function ensurePlayerPositions(p) {
+      if (!p) return p;
+      const seed = hashStr((p.id || '') + (p.name || ''));
+      if (!p.mainPos || !DETAILED_POS_INFO[p.mainPos]) {
+        if (p.pos === 'GK') p.mainPos = 'GK';
+        else if (p.pos === 'DF') {
+          if (p.spd >= p.def - 2 || (seed % 5) < 2) p.mainPos = (p.atk >= p.def - 3 && (seed % 4) === 0) ? 'WB' : 'SB';
+          else p.mainPos = 'CB';
+        } else if (p.pos === 'MF') {
+          if (p.def >= p.atk + 3) p.mainPos = 'DMF';
+          else if (p.atk >= p.def + 4) p.mainPos = 'OMF';
+          else if (p.spd >= p.tec && (seed % 2) === 0) p.mainPos = 'SH';
+          else p.mainPos = 'CMF';
+        } else {
+          p.mainPos = (p.spd >= p.atk - 1 && (seed % 3) === 0) ? 'WG' : 'CF';
+        }
+      }
+      p.pos = DETAILED_POS_INFO[p.mainPos].group;
+      if (!p.posRatings || typeof p.posRatings !== 'object') {
+        p.posRatings = buildPosRatings(p.mainPos, seed);
+      } else {
+        DETAILED_POS_LIST.forEach(k => {
+          if (typeof p.posRatings[k] !== 'number') p.posRatings[k] = 0;
+        });
+        p.posRatings[p.mainPos] = 3;
+      }
+      return p;
+    }
+
+    function getPlayerMainPos(p) {
+      if (!p) return 'CMF';
+      if (p.mainPos && DETAILED_POS_INFO[p.mainPos]) return p.mainPos;
+      ensurePlayerPositions(p);
+      return p.mainPos;
+    }
+
+    function getPlayerPosScore(player, targetPos) {
+      if (!player) return 0;
+      ensurePlayerPositions(player);
+      const tp = targetPos || player.mainPos;
+      if (typeof player.posRatings[tp] === 'number') return player.posRatings[tp];
+      return player.mainPos === tp ? 3 : 0;
+    }
+
+    function getPosFitInfo(player, targetPos) {
+      const score = getPlayerPosScore(player, targetPos);
+      const meta = APTITUDE_META[score] || APTITUDE_META[0];
+      let mult = meta.mult;
+      if (score === 0 && (targetPos === 'GK' || (player && getPlayerMainPos(player) === 'GK'))) {
+        mult = 0.52;
+      }
+      return { score, mark:meta.mark, label:meta.label, mult, textCls:meta.textCls, badgeCls:meta.badgeCls };
+    }
+
+    function renderAptitudeChips(player, maxCount) {
+      ensurePlayerPositions(player);
+      const items = DETAILED_POS_LIST
+        .filter(k => (player.posRatings[k] || 0) >= 1)
+        .sort((a, b) => {
+          const d = (player.posRatings[b] || 0) - (player.posRatings[a] || 0);
+          if (d !== 0) return d;
+          return a === player.mainPos ? -1 : b === player.mainPos ? 1 : 0;
+        });
+      const shown = items.slice(0, maxCount || 4);
+      return '<span class="inline-flex items-center gap-0.5 flex-wrap">'
+        + shown.map(k => {
+            const m = APTITUDE_META[player.posRatings[k]];
+            return '<span class="px-1 py-0.2 rounded border text-[9px] font-black leading-tight ' + m.badgeCls + '">' + m.mark + k + '</span>';
+          }).join('')
+        + (items.length > shown.length ? '<span class="text-[9px] text-slate-500 font-bold">+' + (items.length - shown.length) + '</span>' : '')
+        + '</span>';
+    }
+
+    function renderPlayerPosMapHTML(player) {
+      ensurePlayerPositions(player);
+      const nodes = DETAILED_POS_LIST.map(k => {
+        const info = DETAILED_POS_INFO[k];
+        const score = player.posRatings[k] || 0;
+        const m = APTITUDE_META[score];
+        const ringCls = k === player.mainPos ? 'ring-2 ring-white shadow-lg scale-105' : (score === 0 ? 'opacity-60' : '');
+        return '<div class="absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-lg border text-center leading-none min-w-[42px] ' + m.badgeCls + ' ' + ringCls + '" style="left:' + info.px + '%;top:' + info.py + '%">'
+          + '<div class="text-[9px] font-black opacity-90">' + k + '</div>'
+          + '<div class="text-xs font-black mt-0.5">' + m.mark + '</div>'
+          + '</div>';
+      }).join('');
+
+      const listTags = DETAILED_POS_LIST
+        .filter(k => (player.posRatings[k] || 0) >= 1)
+        .sort((a, b) => (player.posRatings[b] - player.posRatings[a]) || (a === player.mainPos ? -1 : 1))
+        .map(k => {
+          const info = DETAILED_POS_INFO[k];
+          const m = APTITUDE_META[player.posRatings[k]];
+          return '<span class="px-2 py-0.5 rounded-lg border text-[10px] font-black ' + m.badgeCls + '">' + m.mark + ' ' + k + '（' + Math.round(m.mult * 100) + '%）</span>';
+        }).join('');
+
+      return '<div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">'
+        + '<div class="flex flex-wrap items-center justify-between gap-1">'
+        + '<span class="text-xs font-black text-slate-200">🗺️ ポジション適正マップ</span>'
+        + '<span class="text-[9px] font-bold text-slate-400">◎100% ○94% △85% ×68%</span>'
+        + '</div>'
+        + '<div class="relative w-full max-w-[260px] mx-auto aspect-[4/4.3] pitch-bg rounded-2xl overflow-hidden shadow-inner">'
+        + '<div class="absolute inset-x-0 top-1/2 border-t border-white/20"></div>'
+        + '<div class="absolute left-1/2 top-1/2 w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20"></div>'
+        + '<div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-2/5 h-[13%] border border-b-0 border-white/20"></div>'
+        + '<div class="absolute top-0 left-1/2 -translate-x-1/2 w-2/5 h-[13%] border border-t-0 border-white/20"></div>'
+        + nodes
+        + '</div>'
+        + '<div class="flex flex-wrap gap-1 justify-center">' + listTags + '</div>'
+        + '</div>';
+    }
+
     const FORMATIONS = {
       '4-4-2': {
         label:'4-4-2', tag:'王道バランス', style:'bal',
         desc:'攻守の距離感が良く安定感抜群。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:16,y:74},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:84,y:74},
-          {p:'MF',x:16,y:48},{p:'MF',x:38,y:52},{p:'MF',x:62,y:52},{p:'MF',x:84,y:48},
-          {p:'FW',x:36,y:22},{p:'FW',x:64,y:22}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:16,y:74},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:84,y:74},
+          {p:'MF',sp:'SH',x:16,y:48},{p:'MF',sp:'CMF',x:38,y:52},{p:'MF',sp:'CMF',x:62,y:52},{p:'MF',sp:'SH',x:84,y:48},
+          {p:'FW',sp:'CF',x:36,y:22},{p:'FW',sp:'CF',x:64,y:22}
         ]
       },
       '4-4-2 Diamond': {
         label:'4-4-2 ダイヤ', tag:'中央支配', style:'tec',
         desc:'中盤4人の菱形で中央パスワークを制圧。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:15,y:74},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:85,y:74},
-          {p:'MF',x:50,y:62},{p:'MF',x:26,y:47},{p:'MF',x:74,y:47},{p:'MF',x:50,y:34},
-          {p:'FW',x:36,y:18},{p:'FW',x:64,y:18}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:15,y:74},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:85,y:74},
+          {p:'MF',sp:'DMF',x:50,y:62},{p:'MF',sp:'CMF',x:26,y:47},{p:'MF',sp:'CMF',x:74,y:47},{p:'MF',sp:'OMF',x:50,y:34},
+          {p:'FW',sp:'CF',x:36,y:18},{p:'FW',sp:'CF',x:64,y:18}
         ]
       },
       '4-3-3': {
         label:'4-3-3', tag:'サイド攻撃', style:'att',
         desc:'両ウイングが幅を作りゴール前へ殺到。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:15,y:74},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:85,y:74},
-          {p:'MF',x:50,y:58},{p:'MF',x:28,y:45},{p:'MF',x:72,y:45},
-          {p:'FW',x:18,y:24},{p:'FW',x:50,y:18},{p:'FW',x:82,y:24}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:15,y:74},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:85,y:74},
+          {p:'MF',sp:'DMF',x:50,y:58},{p:'MF',sp:'CMF',x:28,y:45},{p:'MF',sp:'CMF',x:72,y:45},
+          {p:'FW',sp:'WG',x:18,y:24},{p:'FW',sp:'CF',x:50,y:18},{p:'FW',sp:'WG',x:82,y:24}
         ]
       },
       '4-2-3-1': {
         label:'4-2-3-1', tag:'現代標準', style:'bal',
         desc:'ダブルボランチで守りトップ下から崩す。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:15,y:74},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:85,y:74},
-          {p:'MF',x:36,y:58},{p:'MF',x:64,y:58},
-          {p:'MF',x:18,y:36},{p:'MF',x:50,y:35},{p:'MF',x:82,y:36},
-          {p:'FW',x:50,y:16}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:15,y:74},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:85,y:74},
+          {p:'MF',sp:'DMF',x:36,y:58},{p:'MF',sp:'DMF',x:64,y:58},
+          {p:'MF',sp:'SH',x:18,y:36},{p:'MF',sp:'OMF',x:50,y:35},{p:'MF',sp:'SH',x:82,y:36},
+          {p:'FW',sp:'CF',x:50,y:16}
         ]
       },
       '4-1-4-1': {
         label:'4-1-4-1', tag:'堅守速攻', style:'def',
         desc:'アンカーがバイタルを封じ素早く展開。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:15,y:75},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:85,y:75},
-          {p:'MF',x:50,y:62},{p:'MF',x:16,y:43},{p:'MF',x:38,y:44},{p:'MF',x:62,y:44},{p:'MF',x:84,y:43},
-          {p:'FW',x:50,y:18}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:15,y:75},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:85,y:75},
+          {p:'MF',sp:'DMF',x:50,y:62},{p:'MF',sp:'SH',x:16,y:43},{p:'MF',sp:'CMF',x:38,y:44},{p:'MF',sp:'CMF',x:62,y:44},{p:'MF',sp:'SH',x:84,y:43},
+          {p:'FW',sp:'CF',x:50,y:18}
         ]
       },
       '4-3-2-1': {
         label:'4-3-2-1', tag:'ツリー型', style:'tec',
         desc:'2シャドーと3ボランチで高い決定力と安定。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:16,y:75},{p:'DF',x:38,y:77},{p:'DF',x:62,y:77},{p:'DF',x:84,y:75},
-          {p:'MF',x:26,y:55},{p:'MF',x:50,y:58},{p:'MF',x:74,y:55},
-          {p:'MF',x:34,y:35},{p:'MF',x:66,y:35},{p:'FW',x:50,y:17}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:16,y:75},{p:'DF',sp:'CB',x:38,y:77},{p:'DF',sp:'CB',x:62,y:77},{p:'DF',sp:'SB',x:84,y:75},
+          {p:'MF',sp:'CMF',x:26,y:55},{p:'MF',sp:'DMF',x:50,y:58},{p:'MF',sp:'CMF',x:74,y:55},
+          {p:'MF',sp:'OMF',x:34,y:35},{p:'MF',sp:'OMF',x:66,y:35},{p:'FW',sp:'CF',x:50,y:17}
         ]
       },
       '3-5-2': {
         label:'3-5-2', tag:'WB制圧', style:'bal',
         desc:'3バックと2トップで中央の厚みを確保。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:25,y:76},{p:'DF',x:50,y:79},{p:'DF',x:75,y:76},
-          {p:'MF',x:12,y:48},{p:'MF',x:32,y:55},{p:'MF',x:50,y:44},{p:'MF',x:68,y:55},{p:'MF',x:88,y:48},
-          {p:'FW',x:36,y:20},{p:'FW',x:64,y:20}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'CB',x:25,y:76},{p:'DF',sp:'CB',x:50,y:79},{p:'DF',sp:'CB',x:75,y:76},
+          {p:'MF',sp:'WB',x:12,y:48},{p:'MF',sp:'DMF',x:32,y:55},{p:'MF',sp:'OMF',x:50,y:44},{p:'MF',sp:'DMF',x:68,y:55},{p:'MF',sp:'WB',x:88,y:48},
+          {p:'FW',sp:'CF',x:36,y:20},{p:'FW',sp:'CF',x:64,y:20}
         ]
       },
       '3-4-2-1': {
         label:'3-4-2-1', tag:'ミシャ式', style:'att',
         desc:'Jリーグ定番。2シャドーがハーフスペースを突く。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:25,y:76},{p:'DF',x:50,y:79},{p:'DF',x:75,y:76},
-          {p:'MF',x:12,y:50},{p:'MF',x:38,y:56},{p:'MF',x:62,y:56},{p:'MF',x:88,y:50},
-          {p:'MF',x:32,y:33},{p:'MF',x:68,y:33},{p:'FW',x:50,y:17}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'CB',x:25,y:76},{p:'DF',sp:'CB',x:50,y:79},{p:'DF',sp:'CB',x:75,y:76},
+          {p:'MF',sp:'WB',x:12,y:50},{p:'MF',sp:'DMF',x:38,y:56},{p:'MF',sp:'DMF',x:62,y:56},{p:'MF',sp:'WB',x:88,y:50},
+          {p:'MF',sp:'OMF',x:32,y:33},{p:'MF',sp:'OMF',x:68,y:33},{p:'FW',sp:'CF',x:50,y:17}
         ]
       },
       '3-4-3': {
         label:'3-4-3', tag:'ハイプレス', style:'att',
         desc:'前線3枚の圧力で敵陣でボールを奪い切る。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:25,y:76},{p:'DF',x:50,y:79},{p:'DF',x:75,y:76},
-          {p:'MF',x:13,y:48},{p:'MF',x:38,y:54},{p:'MF',x:62,y:54},{p:'MF',x:87,y:48},
-          {p:'FW',x:18,y:23},{p:'FW',x:50,y:17},{p:'FW',x:82,y:23}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'CB',x:25,y:76},{p:'DF',sp:'CB',x:50,y:79},{p:'DF',sp:'CB',x:75,y:76},
+          {p:'MF',sp:'WB',x:13,y:48},{p:'MF',sp:'DMF',x:38,y:54},{p:'MF',sp:'DMF',x:62,y:54},{p:'MF',sp:'WB',x:87,y:48},
+          {p:'FW',sp:'WG',x:18,y:23},{p:'FW',sp:'CF',x:50,y:17},{p:'FW',sp:'WG',x:82,y:23}
         ]
       },
       '5-3-2': {
         label:'5-3-2', tag:'鉄壁ブロック', style:'def',
         desc:'強豪相手に最適。5枚で跳ね返しカウンター。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:11,y:68},{p:'DF',x:30,y:76},{p:'DF',x:50,y:79},{p:'DF',x:70,y:76},{p:'DF',x:89,y:68},
-          {p:'MF',x:28,y:50},{p:'MF',x:50,y:52},{p:'MF',x:72,y:50},
-          {p:'FW',x:36,y:23},{p:'FW',x:64,y:23}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'WB',x:11,y:68},{p:'DF',sp:'CB',x:30,y:76},{p:'DF',sp:'CB',x:50,y:79},{p:'DF',sp:'CB',x:70,y:76},{p:'DF',sp:'WB',x:89,y:68},
+          {p:'MF',sp:'CMF',x:28,y:50},{p:'MF',sp:'DMF',x:50,y:52},{p:'MF',sp:'CMF',x:72,y:50},
+          {p:'FW',sp:'CF',x:36,y:23},{p:'FW',sp:'CF',x:64,y:23}
         ]
       },
       '5-4-1': {
         label:'5-4-1', tag:'専守防衛', style:'def',
         desc:'格上カップ戦のジャイキリ狙いに強い布陣。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:11,y:69},{p:'DF',x:30,y:77},{p:'DF',x:50,y:79},{p:'DF',x:70,y:77},{p:'DF',x:89,y:69},
-          {p:'MF',x:18,y:47},{p:'MF',x:39,y:50},{p:'MF',x:61,y:50},{p:'MF',x:82,y:47},
-          {p:'FW',x:50,y:21}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'WB',x:11,y:69},{p:'DF',sp:'CB',x:30,y:77},{p:'DF',sp:'CB',x:50,y:79},{p:'DF',sp:'CB',x:70,y:77},{p:'DF',sp:'WB',x:89,y:69},
+          {p:'MF',sp:'SH',x:18,y:47},{p:'MF',sp:'CMF',x:39,y:50},{p:'MF',sp:'CMF',x:61,y:50},{p:'MF',sp:'SH',x:82,y:47},
+          {p:'FW',sp:'CF',x:50,y:21}
         ]
       },
       '4-2-4': {
         label:'4-2-4', tag:'超攻撃特化', style:'att',
         desc:'前線4人で圧倒するロマン全開の攻撃布陣。',
         slots:[
-          {p:'GK',x:50,y:92},{p:'DF',x:15,y:76},{p:'DF',x:38,y:79},{p:'DF',x:62,y:79},{p:'DF',x:85,y:76},
-          {p:'MF',x:35,y:52},{p:'MF',x:65,y:52},
-          {p:'FW',x:14,y:22},{p:'FW',x:38,y:17},{p:'FW',x:62,y:17},{p:'FW',x:86,y:22}
+          {p:'GK',sp:'GK',x:50,y:92},{p:'DF',sp:'SB',x:15,y:76},{p:'DF',sp:'CB',x:38,y:79},{p:'DF',sp:'CB',x:62,y:79},{p:'DF',sp:'SB',x:85,y:76},
+          {p:'MF',sp:'CMF',x:35,y:52},{p:'MF',sp:'CMF',x:65,y:52},
+          {p:'FW',sp:'WG',x:14,y:22},{p:'FW',sp:'CF',x:38,y:17},{p:'FW',sp:'CF',x:62,y:17},{p:'FW',sp:'WG',x:86,y:22}
         ]
       }
     };
@@ -927,10 +1104,17 @@
     let lastFrameTs = 0;
 
     function recalcPlayerOvr(p) {
-      if (p.pos === 'GK') p.ovr = Math.round(p.def * 0.52 + p.tec * 0.25 + p.spd * 0.13 + p.atk * 0.10);
-      else if (p.pos === 'DF') p.ovr = Math.round(p.def * 0.48 + p.spd * 0.22 + p.tec * 0.18 + p.atk * 0.12);
-      else if (p.pos === 'MF') p.ovr = Math.round(p.tec * 0.36 + p.atk * 0.24 + p.def * 0.20 + p.spd * 0.20);
-      else p.ovr = Math.round(p.atk * 0.48 + p.spd * 0.24 + p.tec * 0.20 + p.def * 0.08);
+      const mp = p.mainPos || p.pos;
+      if (mp === 'GK') p.ovr = Math.round(p.def * 0.54 + p.tec * 0.24 + p.spd * 0.12 + p.atk * 0.10);
+      else if (mp === 'CB' || mp === 'DF') p.ovr = Math.round(p.def * 0.54 + p.spd * 0.18 + p.tec * 0.18 + p.atk * 0.10);
+      else if (mp === 'SB') p.ovr = Math.round(p.def * 0.34 + p.spd * 0.32 + p.tec * 0.20 + p.atk * 0.14);
+      else if (mp === 'WB') p.ovr = Math.round(p.spd * 0.30 + p.def * 0.26 + p.tec * 0.24 + p.atk * 0.20);
+      else if (mp === 'DMF') p.ovr = Math.round(p.def * 0.34 + p.tec * 0.32 + p.spd * 0.18 + p.atk * 0.16);
+      else if (mp === 'CMF' || mp === 'MF') p.ovr = Math.round(p.tec * 0.36 + p.atk * 0.22 + p.def * 0.22 + p.spd * 0.20);
+      else if (mp === 'OMF') p.ovr = Math.round(p.tec * 0.38 + p.atk * 0.32 + p.spd * 0.20 + p.def * 0.10);
+      else if (mp === 'SH') p.ovr = Math.round(p.spd * 0.30 + p.tec * 0.32 + p.atk * 0.24 + p.def * 0.14);
+      else if (mp === 'WG') p.ovr = Math.round(p.spd * 0.34 + p.atk * 0.34 + p.tec * 0.26 + p.def * 0.06);
+      else p.ovr = Math.round(p.atk * 0.52 + p.spd * 0.22 + p.tec * 0.18 + p.def * 0.08);
       p.value = Math.max(15, Math.round(Math.pow(Math.max(20, p.ovr - 18), 2.02) * 0.25));
       p.salary = Math.max(10, Math.round(p.value * 0.24));
       return p;
@@ -938,25 +1122,62 @@
 
     function getFreeNumber(squad, pos) {
       const used = new Set((squad || []).map(p => p.number));
-      const prefs = pos === 'GK' ? [1,12,21,31,41] : pos === 'DF' ? [2,3,4,5,6,15,16,22,24,25] : pos === 'MF' ? [6,7,8,10,14,17,18,20,23,28] : [9,11,13,18,19,20,29,30];
+      const prefMap = {
+        GK:[1,12,21,31,41],
+        CB:[4,5,3,15,20,25],
+        SB:[2,16,22,24,6,19],
+        WB:[2,12,15,16,22,19],
+        DMF:[6,4,5,14,16,17],
+        CMF:[8,7,14,17,18,20],
+        OMF:[10,8,7,14,20,23],
+        SH:[7,11,14,17,18,23],
+        WG:[11,7,17,18,20,29],
+        CF:[9,11,18,19,13,30],
+        DF:[2,3,4,5,6,15,16,22,24,25],
+        MF:[6,7,8,10,14,17,18,20,23,28],
+        FW:[9,11,13,18,19,20,29,30]
+      };
+      const prefs = prefMap[pos] || [14,15,16,17,18,19,20];
       for (const n of prefs) { if (!used.has(n)) return n; }
       for (let n = 1; n <= 99; n++) { if (!used.has(n)) return n; }
       return 99;
     }
 
-    function createPlayer(pos, baseOvr, isForeign, ageRange, forcedNum) {
+    function createPlayer(posInput, baseOvr, isForeign, ageRange, forcedNum) {
+      const mainPos = DETAILED_POS_INFO[posInput]
+        ? posInput
+        : pick(BROAD_TO_DETAILED[posInput] || ['CMF']);
+      const group = DETAILED_POS_INFO[mainPos].group;
       const ar = ageRange || [18, 31];
       const age = randInt(ar[0], ar[1]);
       const name = isForeign ? pick(FOR_NAMES) : (pick(JP_LAST) + ' ' + pick(JP_FIRST));
       const spread = () => randInt(-5, 5);
       const b = clamp(baseOvr, 24, 86);
+      const statBias = {
+        GK:  { atk:-16, def:7,  spd:-8, tec:-5 },
+        CB:  { atk:-12, def:8,  spd:-2, tec:-4 },
+        SB:  { atk:-3,  def:3,  spd:6,  tec:1  },
+        WB:  { atk:0,   def:1,  spd:7,  tec:3  },
+        DMF: { atk:-3,  def:5,  spd:-1, tec:4  },
+        CMF: { atk:1,   def:1,  spd:1,  tec:6  },
+        OMF: { atk:4,   def:-6, spd:2,  tec:7  },
+        SH:  { atk:2,   def:-2, spd:6,  tec:5  },
+        WG:  { atk:5,   def:-9, spd:8,  tec:5  },
+        CF:  { atk:8,   def:-13,spd:4,  tec:1  }
+      }[mainPos] || { atk:0, def:0, spd:0, tec:0 };
+
+      const id = 'p_' + Math.random().toString(36).slice(2, 10);
       const p = {
-        id: 'p_' + Math.random().toString(36).slice(2, 10),
-        name, pos, age, isForeign: !!isForeign,
-        atk: clamp(b + (pos === 'FW' ? 6 : pos === 'MF' ? 2 : pos === 'DF' ? -8 : -16) + spread(), 18, 95),
-        def: clamp(b + (pos === 'GK' ? 7 : pos === 'DF' ? 6 : pos === 'MF' ? -1 : -12) + spread(), 18, 95),
-        spd: clamp(b + (pos === 'FW' ? 4 : pos === 'GK' ? -8 : 1) + spread(), 20, 95),
-        tec: clamp(b + (pos === 'MF' ? 6 : pos === 'FW' ? 2 : pos === 'DF' ? -2 : -5) + spread(), 20, 95),
+        id,
+        name,
+        pos: group,
+        mainPos,
+        posRatings: buildPosRatings(mainPos, hashStr(id + name)),
+        age, isForeign: !!isForeign,
+        atk: clamp(b + statBias.atk + spread(), 18, 95),
+        def: clamp(b + statBias.def + spread(), 18, 95),
+        spd: clamp(b + statBias.spd + spread(), 20, 95),
+        tec: clamp(b + statBias.tec + spread(), 20, 95),
         stamina: 100,
         goals: 0,
         growthTotal: 0,
@@ -1133,18 +1354,18 @@
     function generateTransferMarket(level, worldRef) {
       const baseOvr = 30 + level * 6;
       const bps = [
-        { pos:'GK', type:'permanent', age:[20,30], boost:0 },
-        { pos:'DF', type:'permanent', age:[21,29], boost:1 },
-        { pos:'DF', type:'free', age:[24,32], boost:-1 },
-        { pos:'MF', type:'loan', age:[18,22], boost:3 },
-        { pos:'MF', type:'permanent', age:[20,28], boost:2 },
-        { pos:'FW', type:'loan', age:[18,22], boost:4 },
-        { pos:'FW', type:'permanent', age:[21,29], boost:2 },
-        { pos:'MF', type:'free', age:[23,31], boost:0 },
-        { pos:'DF', type:'loan', age:[18,22], boost:3 },
-        { pos:'FW', type:'free', age:[22,30], boost:1 },
-        { pos:'MF', type:'permanent', age:[19,26], boost:3, foreign: level >= 5 },
-        { pos:'FW', type:'permanent', age:[22,29], boost:4, foreign: level >= 5 }
+        { pos:'GK',  type:'permanent', age:[20,30], boost:0 },
+        { pos:'CB',  type:'permanent', age:[21,29], boost:1 },
+        { pos:'SB',  type:'free',      age:[23,31], boost:0 },
+        { pos:'WB',  type:'loan',      age:[18,22], boost:3 },
+        { pos:'DMF', type:'permanent', age:[20,28], boost:2 },
+        { pos:'CMF', type:'free',      age:[23,31], boost:0 },
+        { pos:'OMF', type:'loan',      age:[18,22], boost:4 },
+        { pos:'SH',  type:'permanent', age:[20,27], boost:2 },
+        { pos:'WG',  type:'loan',      age:[18,22], boost:4 },
+        { pos:'CF',  type:'permanent', age:[21,29], boost:2 },
+        { pos:'CB',  type:'free',      age:[24,32], boost:-1 },
+        { pos:'CF',  type:'permanent', age:[22,29], boost:4, foreign: level >= 5 }
       ];
       const scoutLv = (state && state.facilities && state.facilities.scout) || 1;
       return bps.map((bp, idx) => {
@@ -1213,14 +1434,15 @@
     function initNewGame(setup) {
       const worldLeagues = buildAllWorldLeagues(setup.name, setup.pref);
       const squad = [];
-      const squadPlan = ['GK','GK','DF','DF','DF','DF','DF','MF','MF','MF','MF','MF','FW','FW','FW','FW'];
+      // 初期4-4-2（GK,SB,CB,CB,SB,SH,DMF,CMF,SH,CF,CF）＋控え（GK,CB,SB,OMF,WG）
+      const squadPlan = ['GK','SB','CB','CB','SB','SH','DMF','CMF','SH','CF','CF','GK','CB','SB','OMF','WG'];
       squadPlan.forEach(pos => {
         const p = createPlayer(pos, randInt(30, 38), false, [18, 29]);
         p.number = getFreeNumber(squad, pos);
         squad.push(p);
       });
       // 最初に1人だけ少し良い原石（☆4.5）を入れて育成の楽しさを体感
-      const ace = squad.find(p => p.pos === 'FW');
+      const ace = squad.find(p => p.mainPos === 'CF');
       if (ace) { ace.age = 19; ace.potential = 4.5; }
 
       state = {
@@ -1290,11 +1512,13 @@
       }
       const lvl = getCurrentMeta().level;
       (state.squad || []).forEach(p => {
+        ensurePlayerPositions(p);
         if (typeof p.potential !== 'number') p.potential = 3.0;
         if (typeof p.growthTotal !== 'number') p.growthTotal = 0;
         if (p.scouted === undefined) p.scouted = true;
       });
       (state.market || []).forEach((p, idx) => {
+        ensurePlayerPositions(p);
         if (!p.transferType) decorateMarketPlayer(p, idx % 4 === 2 ? 'free' : (idx % 4 === 3 ? 'loan' : 'permanent'), lvl, state.worldLeagues, true);
       });
     }
@@ -1354,12 +1578,21 @@
 
     function getPosBadge(pos) {
       const map = {
-        GK: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-        DF: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
-        MF: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-        FW: 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+        GK:  'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        CB:  'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        SB:  'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        WB:  'bg-teal-500/20 text-teal-300 border-teal-500/40',
+        DMF: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        CMF: 'bg-green-500/20 text-green-300 border-green-500/40',
+        OMF: 'bg-lime-500/20 text-lime-300 border-lime-500/40',
+        SH:  'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+        WG:  'bg-orange-500/20 text-orange-300 border-orange-500/40',
+        CF:  'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        DF:  'bg-sky-500/20 text-sky-300 border-sky-500/30',
+        MF:  'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        FW:  'bg-rose-500/20 text-rose-300 border-rose-500/30'
       };
-      return '<span class="px-1.5 py-0.5 rounded border text-[10px] font-black ' + (map[pos] || map.MF) + '">' + pos + '</span>';
+      return '<span class="px-1.5 py-0.5 rounded border text-[10px] font-black leading-none ' + (map[pos] || map.CMF) + '">' + escapeHtml(pos) + '</span>';
     }
 
     function getManagerRank() {
@@ -1404,8 +1637,8 @@
       for (let i = 0; i < 11; i++) {
         const p = state.squad[i];
         if (!p) continue;
-        const slotPos = form.slots[i] ? form.slots[i].p : p.pos;
-        const posFit = (p.pos === slotPos) ? 1.0 : 0.88;
+        const slotSp = form.slots[i] ? (form.slots[i].sp || form.slots[i].p) : getPlayerMainPos(p);
+        const posFit = getPosFitInfo(p, slotSp).mult;
         const staMod = 0.72 + (clamp(p.stamina, 20, 100) / 100) * 0.28;
         sum += p.ovr * posFit * staMod;
       }
@@ -1614,6 +1847,10 @@
     ========================================================================= */
     function renderSquadTab(container) {
       const form = FORMATIONS[state.formation] || FORMATIONS['4-4-2'];
+      const swapPlayer = selectedSquadIdx !== null ? state.squad[selectedSquadIdx] : null;
+      const swapStarterSlotSp = (selectedSquadIdx !== null && selectedSquadIdx < 11 && form.slots[selectedSquadIdx])
+        ? form.slots[selectedSquadIdx].sp : null;
+
       const formBtns = Object.keys(FORMATIONS).map(fk => {
         const active = fk === state.formation;
         return '<button data-form="' + fk + '" class="form-pick-btn px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition '
@@ -1624,25 +1861,38 @@
       const pitchPins = form.slots.map((sl, i) => {
         const p = state.squad[i];
         const isSel = selectedSquadIdx === i;
-        const fitOk = p && p.pos === sl.p;
-        const badgeCls = isSel ? 'ring-2 ring-amber-400 scale-110' : (fitOk ? 'border-emerald-300' : 'border-rose-400');
+        const curFit = p ? getPosFitInfo(p, sl.sp) : null;
+        // 選手入替選択中は「選択選手をこの枠に入れた時の適正」をプレビュー表示
+        const dispFit = (swapPlayer && !isSel) ? getPosFitInfo(swapPlayer, sl.sp) : curFit;
+        const ringBorder = isSel ? 'ring-2 ring-amber-400 scale-110'
+          : (dispFit && dispFit.score === 3 ? 'border-emerald-400'
+            : dispFit && dispFit.score === 2 ? 'border-sky-400'
+            : dispFit && dispFit.score === 1 ? 'border-amber-400' : 'border-rose-500');
+        const fitBadgeCls = dispFit ? dispFit.badgeCls : 'bg-slate-900 text-slate-400 border-slate-700';
+
         return '<button data-sidx="' + i + '" class="squad-swap-btn absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center transition ' + (isSel ? 'z-20' : 'z-10') + '" style="left:' + sl.x + '%;top:' + sl.y + '%">'
-          + '<div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 shadow-lg ' + badgeCls + '">'
+          + '<div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 shadow-lg ' + ringBorder + '">'
           + (p ? generatePlayerFaceSVG(p, state.club.emblem, 40) : '<div class="w-full h-full rounded-full bg-slate-800"></div>')
+          + (dispFit ? '<span class="absolute -top-1.5 -left-1.5 w-[18px] h-[18px] rounded-full border flex items-center justify-center text-[10px] font-black shadow bg-slate-950 ' + fitBadgeCls + '">' + dispFit.mark + '</span>' : '')
           + (p ? '<span class="absolute -top-1 -right-1 px-1 rounded-full bg-slate-950 border border-amber-400 text-[9px] font-black text-amber-300">' + p.number + '</span>' : '')
           + '</div>'
-          + '<span class="mt-0.5 px-1.5 py-0.2 rounded bg-slate-950/85 text-[9px] font-black text-white max-w-[68px] truncate">' + (p ? p.name.split(' ')[0] : sl.p) + '</span>'
+          + '<span class="mt-0.5 px-1.5 py-0.2 rounded bg-slate-950/90 text-[9px] font-black text-white max-w-[74px] truncate"><span class="text-cyan-300 mr-0.5">' + sl.sp + '</span>' + (p ? escapeHtml(p.name.split(' ')[0]) : '') + '</span>'
           + '</button>';
       }).join('');
 
       const rows = state.squad.map((p, idx) => {
+        ensurePlayerPositions(p);
         const isStarter = idx < 11;
         const isSel = selectedSquadIdx === idx;
+        const slotSp = isStarter && form.slots[idx] ? form.slots[idx].sp : null;
+        const curFit = slotSp ? getPosFitInfo(p, slotSp) : null;
+        const previewFit = (swapStarterSlotSp && !isSel) ? getPosFitInfo(p, swapStarterSlotSp) : null;
         const ageCls = p.age <= 21
           ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
           : p.age >= 30
             ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
             : 'bg-slate-800 text-slate-300 border-slate-700';
+
         return '<div class="p-2.5 rounded-2xl border flex items-center justify-between gap-2 transition '
           + (isSel ? 'bg-amber-500/15 border-amber-400' : isStarter ? 'bg-slate-900/90 border-emerald-500/25' : 'bg-slate-950/60 border-slate-800') + '">'
           + '<button data-sidx="' + idx + '" class="squad-swap-btn flex items-center gap-2.5 min-w-0 flex-1 text-left">'
@@ -1650,16 +1900,21 @@
           + '<span class="absolute -bottom-1 -right-1 px-1 rounded bg-slate-950 border border-emerald-400 text-[9px] font-black text-emerald-400">' + p.ovr + '</span></div>'
           + '<div class="min-w-0">'
           + '<div class="flex items-center gap-1 flex-wrap">'
-          + '<span class="text-[10px] font-black px-1.5 rounded ' + (isStarter ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400') + '">' + (isStarter ? '先発' : '控') + '</span>'
-          + getPosBadge(p.pos)
+          + (isStarter && curFit
+              ? '<span class="text-[10px] font-black px-1.5 rounded border ' + curFit.badgeCls + '">' + slotSp + curFit.mark + '</span>'
+              : '<span class="text-[10px] font-black px-1.5 rounded bg-slate-800 text-slate-400">控</span>')
+          + getPosBadge(p.mainPos)
           + '<span class="text-xs font-black text-white truncate">' + escapeHtml(p.name) + '</span>'
           + (p.isLoan ? '<span class="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-black">借</span>' : '')
+          + (previewFit ? '<span class="text-[9px] px-1 rounded border font-black ' + previewFit.badgeCls + '">' + swapStarterSlotSp + '→' + previewFit.mark + '</span>' : '')
           + '</div>'
           + '<div class="mt-0.5 flex items-center gap-1.5 flex-wrap">'
           + renderStarsHTML(p, false)
           + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + ageCls + '">' + p.age + '歳</span>'
           + '<span class="text-[10px] text-slate-400 tabular-nums">体力' + p.stamina + '% • ⚽' + p.goals + '</span>'
-          + '</div></div></button>'
+          + '</div>'
+          + '<div class="mt-1">' + renderAptitudeChips(p, 5) + '</div>'
+          + '</div></button>'
           + '<button data-prof="' + idx + '" class="open-prof-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-black tabular-nums">#' + p.number + '</button>'
           + '</div>';
       }).join('');
@@ -1678,7 +1933,13 @@
         + '<div class="absolute top-0 left-1/2 -translate-x-1/2 w-2/5 h-[14%] border border-t-0 border-white/25"></div>'
         + pitchPins
         + '</div>'
-        + '<div class="text-center text-[11px] text-slate-400">選手を2人タップで入替 ／ <span class="text-amber-300 font-bold">#背番号</span> で詳細＆番号変更</div>'
+        + '<div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-black">'
+        + '<span class="px-1.5 py-0.5 rounded border ' + APTITUDE_META[3].badgeCls + '">◎ 最適100%</span>'
+        + '<span class="px-1.5 py-0.5 rounded border ' + APTITUDE_META[2].badgeCls + '">○ 得意94%</span>'
+        + '<span class="px-1.5 py-0.5 rounded border ' + APTITUDE_META[1].badgeCls + '">△ 対応85%</span>'
+        + '<span class="px-1.5 py-0.5 rounded border ' + APTITUDE_META[0].badgeCls + '">× 不適68%</span>'
+        + '</div>'
+        + '<div class="text-center text-[11px] text-slate-400">' + (swapPlayer ? ('<span class="text-amber-300 font-black">入替先を選択中：' + escapeHtml(swapPlayer.name) + '（各枠に適正プレビュー表示中）</span>') : ('選手を2人タップで入替 ／ <span class="text-amber-300 font-bold">#背番号</span> で適正マップ＆番号変更')) + '</div>'
         + '</div>'
         + '<div class="glass-card rounded-3xl p-4 space-y-2.5">'
         + '<div class="flex items-center justify-between"><h3 class="text-sm font-black text-white">👕 スカッド一覧（' + state.squad.length + '/22）</h3><button id="autoLineupBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/40 text-emerald-300 text-[11px] font-black">✨ ベスト自動編成</button></div>'
@@ -1718,7 +1979,8 @@
         f.slots.forEach(sl => {
           let bestI = 0, bestS = -1;
           pool.forEach((p, i) => {
-            const s = p.ovr * (p.pos === sl.p ? 1.15 : 0.85) * (0.75 + p.stamina / 400);
+            const fit = getPosFitInfo(p, sl.sp || sl.p);
+            const s = p.ovr * fit.mult * (0.75 + p.stamina / 400);
             if (s > bestS) { bestS = s; bestI = i; }
           });
           picked.push(pool.splice(bestI, 1)[0]);
@@ -1726,13 +1988,15 @@
         pool.sort((a, b) => b.ovr - a.ovr);
         state.squad = picked.concat(pool);
         Sound.playClick(); saveGame(false); renderAll();
-        showToast('ベストメンバーを自動編成しました', 'success');
+        showToast('詳細ポジション適正でベスト編成しました！', 'success');
       };
     }
 
     function openPlayerDetailModal(idx) {
       const p = state.squad[idx];
       if (!p) return;
+      ensurePlayerPositions(p);
+      const mpInfo = DETAILED_POS_INFO[p.mainPos];
       const modal = document.getElementById('playerDetailModal');
       const body = document.getElementById('playerDetailBody');
       const maxOvr = potToMaxOvr(p.potential || 3.0);
@@ -1751,10 +2015,11 @@
         + '<div class="min-w-0 flex-1">'
         + '<div class="flex items-center gap-1.5 flex-wrap">'
         + '<span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-black tabular-nums">#' + p.number + '</span>'
-        + getPosBadge(p.pos)
+        + getPosBadge(p.mainPos)
         + '<span class="font-black text-base text-white truncate">' + escapeHtml(p.name) + '</span>'
         + '</div>'
-        + '<div class="text-xs text-slate-400 mt-1 tabular-nums">' + p.age + '歳 • 体力' + p.stamina + '% • 成長+' + (p.growthTotal || 0) + '</div>'
+        + '<div class="text-[11px] text-cyan-300 font-bold mt-0.5">本職：' + mpInfo.label + '</div>'
+        + '<div class="text-xs text-slate-400 mt-0.5 tabular-nums">' + p.age + '歳 • 体力' + p.stamina + '% • 成長+' + (p.growthTotal || 0) + '</div>'
         + (p.isLoan ? '<div class="text-[11px] text-sky-300 font-bold mt-0.5">レンタル元：' + escapeHtml(p.loanFrom) + '</div>' : '')
         + '<div class="mt-1">' + renderStarsHTML(p, true) + '</div>'
         + '</div>'
@@ -1762,6 +2027,7 @@
         + '<div class="text-lg font-black text-white tabular-nums">' + p.ovr + '<span class="text-xs text-cyan-400">/' + maxOvr + '</span></div></div>'
         + '</div>'
         + '<div class="grid grid-cols-2 gap-2">' + statBars + '</div>'
+        + renderPlayerPosMapHTML(p)
         + '<div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-2">'
         + '<div class="text-xs font-black text-slate-300">👕 背番号（1〜99 / 重複時は自動入替）</div>'
         + '<div class="flex gap-2">'
@@ -1918,11 +2184,11 @@
         + '</div>'
         + '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">'
         + '<select id="indivPlayerSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">'
-        + state.squad.map(p => '<option value="' + p.id + '" ' + (selPlayer && p.id === selPlayer.id ? 'selected' : '') + '>#' + p.number + ' [' + p.pos + '] ' + escapeHtml(p.name) + '・' + p.age + '歳 (OVR' + p.ovr + ' / ★' + p.potential.toFixed(1) + ')' + ((state.indivTrainedIds || []).includes(p.id) ? ' ✓済' : '') + '</option>').join('')
+        + state.squad.map(p => '<option value="' + p.id + '" ' + (selPlayer && p.id === selPlayer.id ? 'selected' : '') + '>#' + p.number + ' [' + getPlayerMainPos(p) + '] ' + escapeHtml(p.name) + '・' + p.age + '歳 (OVR' + p.ovr + ' / ★' + p.potential.toFixed(1) + ')' + ((state.indivTrainedIds || []).includes(p.id) ? ' ✓済' : '') + '</option>').join('')
         + '</select>'
         + '<div class="flex items-center gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">'
         + (selPlayer ? '<div class="w-11 h-11 shrink-0">' + generatePlayerFaceSVG(selPlayer, state.club.emblem, 44) + '</div>' : '')
-        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white">OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5 flex items-center gap-2 flex-wrap">' + renderStarsHTML(selPlayer, true) + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + (selPlayer.age <= 21 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : selPlayer.age >= 30 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-300 border-slate-700') + '">' + selPlayer.age + '歳</span></div></div>' : '')
+        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white flex items-center gap-1">' + getPosBadge(getPlayerMainPos(selPlayer)) + ' OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5 flex items-center gap-2 flex-wrap">' + renderStarsHTML(selPlayer, true) + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + (selPlayer.age <= 21 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : selPlayer.age >= 30 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-300 border-slate-700') + '">' + selPlayer.age + '歳</span></div><div class="mt-1">' + renderAptitudeChips(selPlayer, 4) + '</div></div>' : '')
         + '</div></div>'
         + '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'
         + INDIV_TRAININGS.map(m => '<button data-it="' + m.id + '" class="indiv-menu-btn p-2.5 rounded-xl border text-left transition ' + (m.id === selectedIndivTrainId ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600') + '">'
@@ -1997,16 +2263,16 @@
 
       document.getElementById('promoteYouthBtn').onclick = () => {
         if (state.youthPromotedThisSeason || state.squad.length >= 22) return;
-        const pos = pick(['GK','DF','MF','FW']);
+        const pos = pick(DETAILED_POS_LIST);
         const base = 29 + getCurrentMeta().level * 5 + state.facilities.youth * 2;
         const gem = createPlayer(pos, base, false, [16, 18]);
         gem.potential = clamp(Math.round((3.0 + state.facilities.youth * 0.35 + Math.random() * 1.1) * 2) / 2, 3.0, 5.0);
-        gem.number = getFreeNumber(state.squad, pos);
+        gem.number = getFreeNumber(state.squad, gem.mainPos);
         state.squad.push(gem);
         state.youthPromotedThisSeason = true;
         unlockAchievement('youth_up');
         Sound.playGoal(); saveGame(false); renderAll();
-        showToast('🌱 #' + gem.number + ' ' + gem.name + ' (' + gem.age + '歳 / OVR' + gem.ovr + ' / ★' + gem.potential.toFixed(1) + ') がトップ昇格！', 'success');
+        showToast('🌱 #' + gem.number + ' [' + gem.mainPos + '] ' + gem.name + ' (' + gem.age + '歳 / OVR' + gem.ovr + ' / ★' + gem.potential.toFixed(1) + ') がトップ昇格！', 'success');
       };
     }
 
@@ -2064,9 +2330,10 @@
           + '<div class="flex items-center gap-3 bg-slate-950/75 border border-slate-800 rounded-2xl p-3">'
           + '<div class="w-14 h-14 shrink-0">' + generatePlayerFaceSVG(p, { primary:'#334155', secondary:'#94a3b8' }, 56) + '</div>'
           + '<div class="min-w-0 flex-1">'
-          + '<div class="flex items-center gap-1.5 flex-wrap">' + getPosBadge(p.pos) + '<span class="font-black text-white text-sm">' + escapeHtml(p.name) + '</span><span class="text-slate-400">' + p.age + '歳</span></div>'
+          + '<div class="flex items-center gap-1.5 flex-wrap">' + getPosBadge(getPlayerMainPos(p)) + '<span class="font-black text-white text-sm">' + escapeHtml(p.name) + '</span><span class="text-slate-400">' + p.age + '歳</span></div>'
           + '<div class="text-[11px] text-sky-300 font-bold mt-0.5">' + escapeHtml(p.originClub) + '（' + escapeHtml(p.originDiv) + '）</div>'
           + '<div class="mt-1 flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-400 font-black">OVR ' + p.ovr + '</span>' + renderStarsHTML(p, true) + '</div>'
+          + '<div class="mt-1">' + renderAptitudeChips(p, 5) + '</div>'
           + '</div></div>'
           + (p.transferType !== 'free'
             ? '<div class="grid grid-cols-2 gap-2">'
@@ -2163,21 +2430,33 @@
 
       let content = '';
       if (transferSubTab === 'market') {
-        const list = state.market.filter(p =>
-          (transferPosFilter === 'ALL' || p.pos === transferPosFilter) &&
-          (transferTypeFilter === 'ALL' || p.transferType === transferTypeFilter)
-        );
+        const list = state.market.filter(p => {
+          ensurePlayerPositions(p);
+          const typeOk = transferTypeFilter === 'ALL' || p.transferType === transferTypeFilter;
+          const posOk = transferPosFilter === 'ALL'
+            || p.mainPos === transferPosFilter
+            || p.pos === transferPosFilter
+            || (DETAILED_POS_INFO[transferPosFilter] && getPlayerPosScore(p, transferPosFilter) >= 2);
+          return typeOk && posOk;
+        });
+        if (transferPosFilter !== 'ALL' && DETAILED_POS_INFO[transferPosFilter]) {
+          list.sort((a, b) => getPlayerPosScore(b, transferPosFilter) - getPlayerPosScore(a, transferPosFilter));
+        }
         const cards = list.map(p => {
           const locked = !win.open && p.transferType !== 'free';
           const priceStr = p.transferType === 'free' ? '0円' : (p.transferType === 'loan' ? ('借' + formatMoney(p.loanFee)) : formatMoney(p.askingFee));
+          const fitToFilter = (transferPosFilter !== 'ALL' && DETAILED_POS_INFO[transferPosFilter]) ? getPosFitInfo(p, transferPosFilter) : null;
           return '<div class="glass-card rounded-2xl p-3 flex flex-col gap-2">'
             + '<div class="flex items-center gap-2.5">'
             + '<div class="relative w-12 h-12 shrink-0">' + generatePlayerFaceSVG(p, { primary:'#334155', secondary:'#94a3b8' }, 48)
             + '<span class="absolute -bottom-1 -right-1 px-1.5 rounded-full bg-slate-950 border border-emerald-400 text-[10px] font-black text-emerald-400">' + p.ovr + '</span></div>'
             + '<div class="min-w-0 flex-1">'
-            + '<div class="flex items-center gap-1 flex-wrap">' + getPosBadge(p.pos) + '<span class="text-xs font-black text-white truncate">' + escapeHtml(p.name) + '</span>' + getTransferTypeBadge(p.transferType) + '</div>'
+            + '<div class="flex items-center gap-1 flex-wrap">' + getPosBadge(p.mainPos)
+            + (fitToFilter ? '<span class="px-1 py-0.2 rounded border text-[9px] font-black ' + fitToFilter.badgeCls + '">' + transferPosFilter + ':' + fitToFilter.mark + '</span>' : '')
+            + '<span class="text-xs font-black text-white truncate">' + escapeHtml(p.name) + '</span>' + getTransferTypeBadge(p.transferType) + '</div>'
             + '<div class="text-[11px] text-sky-300 font-bold truncate">' + escapeHtml(p.originClub) + ' <span class="text-slate-500">(' + escapeHtml(p.originDiv) + ')</span></div>'
             + '<div class="mt-0.5 flex items-center justify-between gap-2">' + renderStarsHTML(p, false) + '<span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳</span></div>'
+            + '<div class="mt-1">' + renderAptitudeChips(p, 4) + '</div>'
             + '</div></div>'
             + '<div class="flex items-center justify-between pt-2 border-t border-slate-800/80 gap-2">'
             + '<span class="text-xs font-black text-amber-400 tabular-nums">' + priceStr + '</span>'
@@ -2188,14 +2467,16 @@
             + '</div></div></div>';
         }).join('');
 
+        const filterKeys = ['ALL'].concat(DETAILED_POS_LIST);
         content = '<div class="space-y-3">'
-          + '<div class="flex flex-wrap items-center justify-between gap-2">'
+          + '<div class="space-y-2">'
           + '<div class="flex flex-wrap gap-1.5">' + [['ALL','全部'],['permanent','完全'],['loan','レンタル'],['free','フリー']].map(kv =>
               '<button data-tf="' + kv[0] + '" class="tr-tf-btn px-3 py-1.5 rounded-xl text-xs font-black ' + (transferTypeFilter === kv[0] ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 border border-slate-800 text-slate-300') + '">' + kv[1] + '</button>'
             ).join('') + '</div>'
-          + '<div class="flex gap-1">' + ['ALL','GK','DF','MF','FW'].map(pos =>
-              '<button data-pf="' + pos + '" class="tr-pf-btn px-2.5 py-1.5 rounded-xl text-[11px] font-black ' + (transferPosFilter === pos ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400') + '">' + (pos === 'ALL' ? '全' : pos) + '</button>'
-            ).join('') + '</div></div>'
+          + '<div class="flex flex-wrap gap-1">' + filterKeys.map(pos =>
+              '<button data-pf="' + pos + '" class="tr-pf-btn px-2 py-1 rounded-lg text-[10px] font-black ' + (transferPosFilter === pos ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400') + '">' + (pos === 'ALL' ? '全' : pos) + '</button>'
+            ).join('')
+          + '<span class="self-center ml-1 text-[9px] text-slate-500 font-bold">※◎/○適性で検索</span></div></div>'
           + (list.length ? '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' + cards + '</div>' : '<div class="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">候補なし。「スカウト」で発掘しましょう</div>')
           + '</div>';
       } else if (transferSubTab === 'offers') {
@@ -2208,7 +2489,7 @@
               return '<div class="glass-card rounded-2xl p-4 border border-amber-500/40 space-y-3">'
                 + '<div class="flex items-center justify-between gap-2">'
                 + '<div class="flex items-center gap-2.5 min-w-0">' + generatePlayerFaceSVG(p, state.club.emblem, 44)
-                + '<div class="min-w-0"><div class="text-sm font-black text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[11px] font-bold text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></div>'
+                + '<div class="min-w-0"><div class="text-sm font-black text-white truncate flex items-center gap-1">' + getPosBadge(getPlayerMainPos(p)) + ' #' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[11px] font-bold text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></div>'
                 + '<div class="text-[11px] text-sky-300 font-bold">' + escapeHtml(o.buyerClub) + '（' + escapeHtml(o.buyerDiv) + '）</div></div></div>'
                 + '<div class="text-right shrink-0"><div class="text-base font-black text-amber-400 tabular-nums">' + formatMoney(o.fee) + '</div>'
                 + '<div class="text-[10px] font-bold ' + (pct >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">価値比 ' + (pct >= 0 ? '+' : '') + pct + '%</div></div></div>'
@@ -2223,7 +2504,7 @@
           '<div class="glass-card rounded-2xl p-4 border border-sky-500/40 space-y-2">'
           + '<div class="text-xs font-black text-sky-300">🔄 レンタル中の選手（' + loanPlayers.length + '人）</div>'
           + loanPlayers.map(p => '<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/80">'
-              + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳</span> <span class="text-sky-400">(' + escapeHtml(p.loanFrom) + ')</span></span>'
+              + '<span class="text-xs font-bold text-white truncate flex items-center gap-1">' + getPosBadge(getPlayerMainPos(p)) + ' #' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳</span> <span class="text-sky-400">(' + escapeHtml(p.loanFrom) + ')</span></span>'
               + '<button data-bo="' + p.id + '" class="tr-bo-btn px-3 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-black">買取 ' + formatMoney(p.buyoutFee || p.value) + '</button></div>').join('')
           + '</div>'
         ) : '';
@@ -2234,15 +2515,15 @@
           + state.squad.filter(p => !p.isLoan).map(p => {
               const isL = state.transferListedIds.includes(p.id);
               return '<div class="flex items-center justify-between gap-2 p-2 rounded-xl border ' + (isL ? 'bg-amber-500/10 border-amber-400/50' : 'bg-slate-950/70 border-slate-800') + '">'
-                + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></span>'
+                + '<span class="text-xs font-bold text-white truncate flex items-center gap-1">' + getPosBadge(getPlayerMainPos(p)) + ' #' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></span>'
                 + '<button data-tl="' + p.id + '" class="tr-tl-btn px-2.5 py-1 rounded-lg text-[10px] font-black ' + (isL ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300') + '">' + (isL ? '掲載中' : '登録') + '</button></div>';
             }).join('')
           + '</div></div></div>';
       } else {
         content = '<div class="glass-card rounded-3xl p-5 space-y-4">'
           + '<div class="flex items-center justify-between"><span class="text-sm font-black text-white">🔍 条件指定スカウト</span><span class="text-xs font-bold text-sky-300">Lv.' + state.facilities.scout + '</span></div>'
-          + '<div class="grid grid-cols-5 gap-1.5">' + ['ALL','GK','DF','MF','FW'].map(pos =>
-              '<button data-sp="' + pos + '" class="tr-sp-btn py-2 rounded-xl text-xs font-black ' + (scoutTargetPos === pos ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400') + '">' + (pos === 'ALL' ? '全部' : pos) + '</button>'
+          + '<div class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">' + ['ALL'].concat(DETAILED_POS_LIST).map(pos =>
+              '<button data-sp="' + pos + '" class="tr-sp-btn py-2 rounded-xl text-[11px] font-black ' + (scoutTargetPos === pos ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-slate-400') + '">' + (pos === 'ALL' ? '全部' : pos) + '</button>'
             ).join('') + '</div>'
           + '<div class="grid grid-cols-2 gap-2 text-xs">' + [['balanced','⚖️ 即戦力'],['wonderkid','🌟 若手原石'],['free','🆓 フリー0円'],['loan','🔄 レンタル候補']].map(kv =>
               '<button data-st="' + kv[0] + '" class="tr-st-btn py-2.5 px-3 rounded-xl font-black border text-left ' + (scoutTargetType === kv[0] ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-slate-900 border-slate-800 text-slate-400') + '">' + kv[1] + '</button>'
@@ -2317,7 +2598,7 @@
         state.funds -= scoutCost; state.scoutedThisRound = true;
         const cnt = state.facilities.scout >= 3 ? 3 : 2;
         for (let i = 0; i < cnt; i++) {
-          const pos = scoutTargetPos === 'ALL' ? pick(['GK','DF','MF','FW']) : scoutTargetPos;
+          const pos = scoutTargetPos === 'ALL' ? pick(DETAILED_POS_LIST) : scoutTargetPos;
           const ar = scoutTargetType === 'wonderkid' ? [18, 21] : [19, 28];
           const gem = createPlayer(pos, 31 + meta.level * 6 + state.facilities.scout * 1.4, meta.level >= 4 && Math.random() < 0.25, ar);
           if (scoutTargetType === 'wonderkid') gem.potential = clamp(Math.round((3.5 + Math.random() * 1.5) * 2) / 2, 3.5, 5.0);
@@ -2525,7 +2806,8 @@
 
     function pickScorer() {
       const st = state.squad.slice(0, 11);
-      const weights = st.map(p => p.pos === 'FW' ? 5 : p.pos === 'MF' ? 3 : p.pos === 'DF' ? 1 : 0.05);
+      const wMap = { CF:6.0, WG:4.5, OMF:3.8, SH:3.0, CMF:2.0, WB:1.4, DMF:1.0, SB:0.8, CB:0.7, GK:0.04 };
+      const weights = st.map(p => wMap[getPlayerMainPos(p)] || 1.5);
       const total = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * total;
       for (let i = 0; i < st.length; i++) { r -= weights[i]; if (r <= 0) return st[i]; }
@@ -2975,8 +3257,8 @@
           state.squad = state.squad.filter(p => !p.isLoan);
           const nm = getCurrentMeta();
           while (state.squad.length < 14) {
-            const fp = createPlayer(pick(['DF','MF','FW']), 30 + nm.level * 5, false, [19, 25]);
-            fp.number = getFreeNumber(state.squad, fp.pos);
+            const fp = createPlayer(pick(['CB','SB','DMF','CMF','OMF','SH','WG','CF']), 30 + nm.level * 5, false, [19, 25]);
+            fp.number = getFreeNumber(state.squad, fp.mainPos);
             state.squad.push(fp);
           }
           showToast('🔄 レンタル期間満了で ' + ret.length + '名が所属元へ復帰しました', 'info');
@@ -3136,8 +3418,22 @@
         const dr = document.getElementById('subDrawer');
         const outSel = document.getElementById('subOutSelect');
         const inSel = document.getElementById('subInSelect');
-        outSel.innerHTML = state.squad.slice(0, 11).map((p, i) => '<option value="' + i + '">OUT #' + p.number + ' ' + escapeHtml(p.name) + ' (' + p.stamina + '%)</option>').join('');
-        inSel.innerHTML = state.squad.slice(11).map((p, i) => '<option value="' + (i + 11) + '">IN #' + p.number + ' ' + escapeHtml(p.name) + ' (OVR' + p.ovr + ')</option>').join('');
+        const form = FORMATIONS[state.formation] || FORMATIONS['4-4-2'];
+        outSel.innerHTML = state.squad.slice(0, 11).map((p, i) => {
+          const slSp = form.slots[i] ? form.slots[i].sp : getPlayerMainPos(p);
+          const fit = getPosFitInfo(p, slSp);
+          return '<option value="' + i + '">OUT [' + slSp + ':' + fit.mark + '] #' + p.number + ' ' + escapeHtml(p.name) + ' (' + p.stamina + '%)</option>';
+        }).join('');
+        const updateInOpts = () => {
+          const oi = parseInt(outSel.value, 10) || 0;
+          const slSp = form.slots[oi] ? form.slots[oi].sp : 'CMF';
+          inSel.innerHTML = state.squad.slice(11).map((p, i) => {
+            const fit = getPosFitInfo(p, slSp);
+            return '<option value="' + (i + 11) + '">IN [' + slSp + ':' + fit.mark + '] #' + p.number + ' [' + getPlayerMainPos(p) + '] ' + escapeHtml(p.name) + ' (OVR' + p.ovr + ')</option>';
+          }).join('');
+        };
+        outSel.onchange = updateInOpts;
+        updateInOpts();
         dr.classList.toggle('hidden');
       };
       document.getElementById('execSubBtn').onclick = () => {
