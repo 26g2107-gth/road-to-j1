@@ -1638,6 +1638,11 @@
       const rows = state.squad.map((p, idx) => {
         const isStarter = idx < 11;
         const isSel = selectedSquadIdx === idx;
+        const ageCls = p.age <= 21
+          ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+          : p.age >= 30
+            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            : 'bg-slate-800 text-slate-300 border-slate-700';
         return '<div class="p-2.5 rounded-2xl border flex items-center justify-between gap-2 transition '
           + (isSel ? 'bg-amber-500/15 border-amber-400' : isStarter ? 'bg-slate-900/90 border-emerald-500/25' : 'bg-slate-950/60 border-slate-800') + '">'
           + '<button data-sidx="' + idx + '" class="squad-swap-btn flex items-center gap-2.5 min-w-0 flex-1 text-left">'
@@ -1650,8 +1655,9 @@
           + '<span class="text-xs font-black text-white truncate">' + escapeHtml(p.name) + '</span>'
           + (p.isLoan ? '<span class="text-[9px] px-1 rounded bg-sky-500/20 text-sky-300 font-black">借</span>' : '')
           + '</div>'
-          + '<div class="mt-0.5 flex items-center gap-2 flex-wrap">'
+          + '<div class="mt-0.5 flex items-center gap-1.5 flex-wrap">'
           + renderStarsHTML(p, false)
+          + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + ageCls + '">' + p.age + '歳</span>'
           + '<span class="text-[10px] text-slate-400 tabular-nums">体力' + p.stamina + '% • ⚽' + p.goals + '</span>'
           + '</div></div></button>'
           + '<button data-prof="' + idx + '" class="open-prof-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-black tabular-nums">#' + p.number + '</button>'
@@ -1851,7 +1857,7 @@
       recalcPlayerOvr(p);
       const ovrDiff = p.ovr - before.ovr;
       if (ovrDiff > 0) p.growthTotal = (p.growthTotal || 0) + ovrDiff;
-      return { id:p.id, name:p.name, number:p.number, pos:p.pos, before, after:{ ovr:p.ovr, atk:p.atk, def:p.def, spd:p.spd, tec:p.tec }, gains, ovrDiff, playerRef:p };
+      return { id:p.id, name:p.name, age:p.age, number:p.number, pos:p.pos, before, after:{ ovr:p.ovr, atk:p.atk, def:p.def, spd:p.spd, tec:p.tec }, gains, ovrDiff, playerRef:p };
     }
 
     function renderTrainingTab(container) {
@@ -1875,9 +1881,11 @@
                 const lbl = kv[0] === 'atk' ? '攻' : kv[0] === 'def' ? '守' : kv[0] === 'spd' ? '速' : '技';
                 return '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black tabular-nums">' + lbl + '+' + kv[1] + '</span>';
               }).join('');
+              const sqP = state.squad.find(x => x.id === it.id);
+              const ageVal = it.age != null ? it.age : (sqP ? sqP.age : null);
               return '<div class="flex items-center gap-2 p-2 rounded-xl bg-slate-950/75 border border-slate-800">'
                 + '<span class="text-[10px] font-black text-amber-400 tabular-nums">#' + it.number + '</span>'
-                + '<span class="text-xs font-bold text-white truncate flex-1">' + escapeHtml(it.name) + '</span>'
+                + '<span class="text-xs font-bold text-white truncate flex-1">' + escapeHtml(it.name) + (ageVal != null ? ' <span class="text-[10px] font-bold text-slate-400 tabular-nums">(' + ageVal + '歳)</span>' : '') + '</span>'
                 + '<div class="flex items-center gap-1">' + statTags
                 + (it.ovrDiff > 0 ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 text-[10px] font-black">OVR+' + it.ovrDiff + '</span>' : '')
                 + '</div></div>';
@@ -1892,7 +1900,7 @@
         : '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' + previewList.map(p => {
             const pct = Math.round(estimateGrowthProb(p, false) * 100);
             return '<div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2 text-xs">'
-              + '<span class="truncate font-bold text-white">#' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + '</span>'
+              + '<span class="truncate font-bold text-white">#' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + ' <span class="text-[10px] font-normal text-slate-400 tabular-nums">' + p.age + '歳</span></span>'
               + '<span class="font-black text-cyan-300 tabular-nums shrink-0">' + pct + '%</span></div>';
           }).join('') + '</div>';
 
@@ -1910,11 +1918,11 @@
         + '</div>'
         + '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">'
         + '<select id="indivPlayerSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">'
-        + state.squad.map(p => '<option value="' + p.id + '" ' + (selPlayer && p.id === selPlayer.id ? 'selected' : '') + '>#' + p.number + ' [' + p.pos + '] ' + escapeHtml(p.name) + ' (OVR' + p.ovr + ' / ★' + p.potential.toFixed(1) + ')' + ((state.indivTrainedIds || []).includes(p.id) ? ' ✓済' : '') + '</option>').join('')
+        + state.squad.map(p => '<option value="' + p.id + '" ' + (selPlayer && p.id === selPlayer.id ? 'selected' : '') + '>#' + p.number + ' [' + p.pos + '] ' + escapeHtml(p.name) + '・' + p.age + '歳 (OVR' + p.ovr + ' / ★' + p.potential.toFixed(1) + ')' + ((state.indivTrainedIds || []).includes(p.id) ? ' ✓済' : '') + '</option>').join('')
         + '</select>'
         + '<div class="flex items-center gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">'
         + (selPlayer ? '<div class="w-11 h-11 shrink-0">' + generatePlayerFaceSVG(selPlayer, state.club.emblem, 44) + '</div>' : '')
-        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white">OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5">' + renderStarsHTML(selPlayer, true) + '</div></div>' : '')
+        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white">OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5 flex items-center gap-2 flex-wrap">' + renderStarsHTML(selPlayer, true) + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + (selPlayer.age <= 21 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : selPlayer.age >= 30 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-300 border-slate-700') + '">' + selPlayer.age + '歳</span></div></div>' : '')
         + '</div></div>'
         + '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'
         + INDIV_TRAININGS.map(m => '<button data-it="' + m.id + '" class="indiv-menu-btn p-2.5 rounded-xl border text-left transition ' + (m.id === selectedIndivTrainId ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600') + '">'
@@ -1998,7 +2006,7 @@
         state.youthPromotedThisSeason = true;
         unlockAchievement('youth_up');
         Sound.playGoal(); saveGame(false); renderAll();
-        showToast('🌱 #' + gem.number + ' ' + gem.name + ' (OVR' + gem.ovr + ' / ★' + gem.potential.toFixed(1) + ') がトップ昇格！', 'success');
+        showToast('🌱 #' + gem.number + ' ' + gem.name + ' (' + gem.age + '歳 / OVR' + gem.ovr + ' / ★' + gem.potential.toFixed(1) + ') がトップ昇格！', 'success');
       };
     }
 
@@ -2200,7 +2208,7 @@
               return '<div class="glass-card rounded-2xl p-4 border border-amber-500/40 space-y-3">'
                 + '<div class="flex items-center justify-between gap-2">'
                 + '<div class="flex items-center gap-2.5 min-w-0">' + generatePlayerFaceSVG(p, state.club.emblem, 44)
-                + '<div class="min-w-0"><div class="text-sm font-black text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + '</div>'
+                + '<div class="min-w-0"><div class="text-sm font-black text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[11px] font-bold text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></div>'
                 + '<div class="text-[11px] text-sky-300 font-bold">' + escapeHtml(o.buyerClub) + '（' + escapeHtml(o.buyerDiv) + '）</div></div></div>'
                 + '<div class="text-right shrink-0"><div class="text-base font-black text-amber-400 tabular-nums">' + formatMoney(o.fee) + '</div>'
                 + '<div class="text-[10px] font-bold ' + (pct >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">価値比 ' + (pct >= 0 ? '+' : '') + pct + '%</div></div></div>'
@@ -2215,7 +2223,7 @@
           '<div class="glass-card rounded-2xl p-4 border border-sky-500/40 space-y-2">'
           + '<div class="text-xs font-black text-sky-300">🔄 レンタル中の選手（' + loanPlayers.length + '人）</div>'
           + loanPlayers.map(p => '<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/80">'
-              + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-sky-400">(' + escapeHtml(p.loanFrom) + ')</span></span>'
+              + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳</span> <span class="text-sky-400">(' + escapeHtml(p.loanFrom) + ')</span></span>'
               + '<button data-bo="' + p.id + '" class="tr-bo-btn px-3 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-black">買取 ' + formatMoney(p.buyoutFee || p.value) + '</button></div>').join('')
           + '</div>'
         ) : '';
@@ -2226,7 +2234,7 @@
           + state.squad.filter(p => !p.isLoan).map(p => {
               const isL = state.transferListedIds.includes(p.id);
               return '<div class="flex items-center justify-between gap-2 p-2 rounded-xl border ' + (isL ? 'bg-amber-500/10 border-amber-400/50' : 'bg-slate-950/70 border-slate-800') + '">'
-                + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-slate-400">OVR' + p.ovr + '</span></span>'
+                + '<span class="text-xs font-bold text-white truncate">#' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳 • OVR' + p.ovr + '</span></span>'
                 + '<button data-tl="' + p.id + '" class="tr-tl-btn px-2.5 py-1 rounded-lg text-[10px] font-black ' + (isL ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300') + '">' + (isL ? '掲載中' : '登録') + '</button></div>';
             }).join('')
           + '</div></div></div>';
@@ -2467,7 +2475,7 @@
           + '</div>'
           + '<div class="glass-card rounded-3xl p-4 space-y-2">'
           + '<div class="text-sm font-black text-white">📈 クラブ育成ランキング</div>'
-          + growers.map((p, i) => '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-950/70 text-xs"><span class="font-bold text-white">' + (i + 1) + '. #' + p.number + ' ' + escapeHtml(p.name) + '</span><span class="font-black text-emerald-400 tabular-nums">+' + (p.growthTotal || 0) + ' OVR</span></div>').join('')
+          + growers.map((p, i) => '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-950/70 text-xs"><span class="font-bold text-white">' + (i + 1) + '. #' + p.number + ' ' + escapeHtml(p.name) + ' <span class="text-[10px] text-slate-400 tabular-nums">' + p.age + '歳</span></span><span class="font-black text-emerald-400 tabular-nums">+' + (p.growthTotal || 0) + ' OVR</span></div>').join('')
           + '</div></div>';
       } else {
         const doneCnt = Object.keys(state.achievements).length;
