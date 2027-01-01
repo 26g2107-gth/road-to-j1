@@ -2,79 +2,79 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ROAD TO J1 | サッカークラブ経営＆シミュレーション</title>
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROAD TO J1 - サッカークラブ経営シミュレーション</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --club-primary: #10b981;
       --club-secondary: #f59e0b;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       font-family: 'Inter', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% 0%, #0f1f2e 0%, #070b14 55%, #050811 100%);
+      background: radial-gradient(circle at 18% 0%, #0f2942 0%, #09111f 48%, #050811 100%);
       color: #f1f5f9;
-      margin: 0;
       min-height: 100vh;
       overflow-x: hidden;
     }
     .glass-card {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.16);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
     }
     .btn-primary {
       background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
-      transition: transform .12s ease, filter .15s ease;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.32);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
     .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
     .btn-primary:active { transform: translateY(0); }
     .btn-gold {
-      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.28);
-      transition: transform .12s ease, filter .15s ease;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.32);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
-    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-club {
-      background: linear-gradient(135deg, var(--club-primary) 0%, #065f46 100%);
-    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-gold:active { transform: translateY(0); }
     .pitch-bg {
       background:
-        repeating-linear-gradient(90deg, rgba(16,185,129,0.16) 0, rgba(16,185,129,0.16) 10%, rgba(5,150,105,0.18) 10%, rgba(5,150,105,0.18) 20%),
-        #064e3b;
-      border: 2px solid rgba(255,255,255,0.28);
+        repeating-linear-gradient(
+          0deg,
+          rgba(16, 185, 129, 0.24) 0px,
+          rgba(16, 185, 129, 0.24) 24px,
+          rgba(6, 95, 70, 0.36) 24px,
+          rgba(6, 95, 70, 0.36) 48px
+        ),
+        linear-gradient(180deg, #065f46 0%, #047857 50%, #065f46 100%);
+      border: 2px solid rgba(255, 255, 255, 0.25);
     }
-    .star-row svg { display: inline-block; vertical-align: middle; }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.5); border-radius: 9999px; }
     @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      0% { opacity: 0; transform: scale(0.94) translateY(6px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .animate-pop { animation: popIn .22s ease-out forwards; }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 999px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.55); border-radius: 999px; }
   </style>
 </head>
-<body class="antialiased selection:bg-emerald-500 selection:text-white">
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- トースト通知コンテナ -->
+  <div id="toastContainer" class="pointer-events-none fixed top-3 right-3 z-[220] flex flex-col gap-2 max-w-xs sm:max-w-sm"></div>
 
-  <!-- トースト通知エリア -->
-  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto z-[200] flex flex-col gap-2 pointer-events-none max-w-sm ml-auto"></div>
-
-  <!-- 共通確認モーダル（alert/confirm代替） -->
-  <div id="confirmModal" class="fixed inset-0 z-[190] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="glass-card rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop">
-      <h3 id="confirmTitle" class="text-base font-black text-white mb-2">確認</h3>
-      <p id="confirmMessage" class="text-sm text-slate-300 leading-relaxed mb-5"></p>
-      <div class="flex gap-2">
-        <button id="confirmCancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-black transition">キャンセル</button>
-        <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl btn-primary text-white text-xs font-black">実行する</button>
+  <!-- 汎用確認モーダル（alert/confirm代替） -->
+  <div id="confirmModal" class="fixed inset-0 z-[210] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-pop">
+      <div id="confirmTitle" class="text-base font-black text-white">確認</div>
+      <div id="confirmMessage" class="text-xs text-slate-300 leading-relaxed"></div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="confirmCancelBtn" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-black">キャンセル</button>
+        <button id="confirmOkBtn" class="py-2.5 rounded-xl btn-primary text-white text-xs font-black">実行する</button>
       </div>
     </div>
   </div>
@@ -127,50 +127,71 @@
     </div>
   </div>
 
-  <!-- ライブ試合モーダル（2D Canvas + リアルタイム采配 + PK戦） -->
+  <!-- ライブ試合モーダル（2D Canvas + リアルタイム采配 + ライブスタッツ + PK戦） -->
   <div id="matchModal" class="fixed inset-0 z-[150] hidden items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 overflow-y-auto">
-    <div class="glass-card rounded-3xl max-w-4xl w-full p-3 sm:p-5 shadow-2xl my-auto space-y-3">
-      <!-- スコアボード -->
-      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <div id="matchHomeCrest" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0"></div>
-          <div class="min-w-0">
-            <div id="matchHomeName" class="text-xs sm:text-sm font-black text-white truncate">HOME</div>
-            <div id="matchCompBadge" class="text-[10px] font-bold text-emerald-400 truncate">LEAGUE</div>
+    <div class="glass-card rounded-3xl max-w-4xl w-full p-3 sm:p-5 shadow-2xl my-auto space-y-2.5">
+      <!-- スコアボード＆モメンタム -->
+      <div class="bg-slate-950/95 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <div id="matchHomeCrest" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0"></div>
+            <div class="min-w-0">
+              <div id="matchHomeName" class="text-xs sm:text-sm font-black text-white truncate">HOME</div>
+              <div class="flex items-center gap-1.5">
+                <span id="matchCompBadge" class="text-[10px] font-black text-emerald-400 truncate">LEAGUE</span>
+                <span id="matchActiveBuffBadge" class="hidden px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9px] font-black"></span>
+              </div>
+            </div>
+          </div>
+          <div class="text-center shrink-0 px-2">
+            <div class="text-2xl sm:text-3xl font-black text-white tabular-nums tracking-wider leading-none">
+              <span id="matchHomeScore">0</span>
+              <span class="text-slate-500 mx-1">-</span>
+              <span id="matchAwayScore">0</span>
+            </div>
+            <div class="mt-1 flex items-center justify-center gap-1.5">
+              <span id="matchPhaseBadge" class="px-1.5 py-0.5 rounded bg-slate-800 text-[9px] font-black text-slate-300">前半</span>
+              <span id="matchClock" class="text-xs font-black text-amber-400 tabular-nums">0'</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 min-w-0 flex-1">
+            <div class="text-right min-w-0">
+              <div id="matchAwayName" class="text-xs sm:text-sm font-black text-white truncate">AWAY</div>
+              <div id="matchHomePoss" class="text-[10px] font-bold text-slate-400 tabular-nums">支配率 50%</div>
+            </div>
+            <div id="matchAwayCrest" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0"></div>
           </div>
         </div>
-        <div class="text-center shrink-0 px-2">
-          <div class="text-2xl sm:text-3xl font-black text-white tabular-nums tracking-wider">
-            <span id="matchHomeScore">0</span>
-            <span class="text-slate-500 mx-1">-</span>
-            <span id="matchAwayScore">0</span>
+        <!-- 試合の流れ（モメンタム）ゲージ -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[9px] font-black">
+            <span class="text-emerald-400">◀ 自チームの勢い</span>
+            <span id="matchStatusBanner" class="text-slate-300 truncate px-2">キックオフ！</span>
+            <span class="text-rose-400">相手の勢い ▶</span>
           </div>
-          <div id="matchClock" class="text-xs font-black text-amber-400 tabular-nums">0'</div>
-        </div>
-        <div class="flex items-center justify-end gap-2 min-w-0 flex-1">
-          <div class="text-right min-w-0">
-            <div id="matchAwayName" class="text-xs sm:text-sm font-black text-white truncate">AWAY</div>
-            <div id="matchHomePoss" class="text-[10px] font-bold text-slate-400">支配率 50%</div>
+          <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="matchMomHome" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width:50%"></div>
+            <div id="matchMomAway" class="h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-300" style="width:50%"></div>
           </div>
-          <div id="matchAwayCrest" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0"></div>
         </div>
       </div>
 
       <!-- 2Dピッチキャンバス -->
-      <div id="pitchWrapper" class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-emerald-950 border border-emerald-500/30">
+      <div id="pitchWrapper" class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-emerald-950 border border-emerald-500/35 shadow-inner">
         <canvas id="pitchCanvas" class="w-full h-full block"></canvas>
-        <!-- ゴールフラッシュ -->
+        <!-- イベントフラッシュ（ゴール・ビッグセーブ等） -->
         <div id="goalBanner" class="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/45">
-          <div class="bg-slate-950/95 border-2 border-amber-400 rounded-3xl px-6 py-4 flex items-center gap-4 shadow-2xl animate-pop">
+          <div id="goalBannerCard" class="bg-slate-950/95 border-2 border-amber-400 rounded-3xl px-5 py-3.5 flex items-center gap-3.5 shadow-2xl animate-pop">
             <div id="goalFaceBox" class="w-14 h-14 shrink-0"></div>
             <div>
-              <div class="text-amber-400 text-xs font-black tracking-widest">⚽ GOAL!!</div>
-              <div id="goalScorerText" class="text-white text-lg sm:text-xl font-black"></div>
+              <div id="goalEventTitle" class="text-amber-400 text-xs font-black tracking-widest">⚽ GOAL!!</div>
+              <div id="goalScorerText" class="text-white text-base sm:text-xl font-black"></div>
+              <div id="goalSubText" class="text-[11px] text-slate-300 font-bold"></div>
             </div>
           </div>
         </div>
         <!-- インタラクティブPK戦パネル -->
-        <div id="pkOverlay" class="absolute inset-0 hidden flex-col items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
+        <div id="pkOverlay" class="absolute inset-0 hidden flex-col items-center justify-center bg-slate-950/92 backdrop-blur-sm p-4">
           <div class="text-amber-400 text-xs font-black tracking-widest mb-1">🔥 PK戦（サドンデス対応）</div>
           <div id="pkScoreText" class="text-3xl font-black text-white tabular-nums mb-2">0 - 0</div>
           <div id="pkTurnInfo" class="flex items-center gap-3 mb-4 bg-slate-900 border border-slate-700 rounded-2xl px-4 py-2"></div>
@@ -184,40 +205,69 @@
         </div>
       </div>
 
-      <!-- コントロールバー（キャンバス外） -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
-          <button data-speed="1" class="speed-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">1x</button>
-          <button data-speed="2" class="speed-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-black">2x</button>
-          <button data-speed="4" class="speed-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-black">4x</button>
-          <button id="skipMatchBtn" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 text-xs font-black">⏭ スキップ</button>
+      <!-- 再生コントロール＆指揮パネル（キャンバス外） -->
+      <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-2.5 space-y-2">
+        <!-- 1段目：再生制御＆交代 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="pauseMatchBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-black">⏸ 一時停止</button>
+            <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">1x</button>
+            <button data-speed="2" class="speed-btn px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-black">2x</button>
+            <button data-speed="4" class="speed-btn px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-black">4x</button>
+            <button id="skipMatchBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 text-xs font-black">⏭ 結果へ</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="toggleStatsBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-xs font-black">📊 スタッツ</button>
+            <button id="openSubBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 text-xs font-black">🔄 交代 <span id="subBtnBadge" class="text-amber-300">(5)</span></button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button data-ment="def" class="ment-btn px-2.5 py-1.5 rounded-xl bg-slate-800 text-sky-300 text-xs font-black">🛡 守備</button>
-          <button data-ment="bal" class="ment-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">⚖ バランス</button>
-          <button data-ment="att" class="ment-btn px-2.5 py-1.5 rounded-xl bg-slate-800 text-rose-300 text-xs font-black">🔥 攻撃</button>
-          <button id="openSubBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-black">🔄 交代</button>
+
+        <!-- 2段目：姿勢（メンタリティ）＋ 戦術スタイル（4種） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1.5 border-t border-slate-800/80">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] font-black text-slate-400 shrink-0">姿勢</span>
+            <button data-ment="def" class="ment-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-800 text-sky-300 text-[11px] font-black transition">🛡 守備</button>
+            <button data-ment="bal" class="ment-btn flex-1 py-1.5 px-2 rounded-xl bg-emerald-600 text-white text-[11px] font-black transition">⚖ 標準</button>
+            <button data-ment="att" class="ment-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-800 text-rose-300 text-[11px] font-black transition">⚔️ 総攻撃</button>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap">
+            <span class="text-[10px] font-black text-slate-400 shrink-0">戦術</span>
+            <button data-tac="pos" class="tac-btn flex-1 py-1.5 px-1.5 rounded-xl bg-cyan-600 text-white text-[10px] font-black transition">🎯 繋ぐ</button>
+            <button data-tac="cnt" class="tac-btn flex-1 py-1.5 px-1.5 rounded-xl bg-slate-800 text-slate-300 text-[10px] font-black transition">⚡ 速攻</button>
+            <button data-tac="wing" class="tac-btn flex-1 py-1.5 px-1.5 rounded-xl bg-slate-800 text-slate-300 text-[10px] font-black transition">🪽 サイド</button>
+            <button data-tac="press" class="tac-btn flex-1 py-1.5 px-1.5 rounded-xl bg-slate-800 text-slate-300 text-[10px] font-black transition">🔥 プレス</button>
+          </div>
+        </div>
+
+        <!-- 3段目：タッチラインからの監督シャウト（試合中3回） -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-800/80">
+          <span class="text-[10px] font-black text-amber-400 shrink-0">📣 指示コール <span id="shoutLeftText" class="text-slate-400">(残3)</span></span>
+          <button data-shout="encourage" class="shout-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-black transition">🔥 鼓舞する</button>
+          <button data-shout="tighten" class="shout-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-black transition">🧱 守備集中</button>
+          <button data-shout="push" class="shout-btn flex-1 min-w-[92px] py-1.5 px-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-[11px] font-black transition">🏃 全力プレス</button>
         </div>
       </div>
 
-      <!-- 簡易交代パネル -->
-      <div id="subDrawer" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2">
-        <div class="flex items-center justify-between text-xs font-black text-slate-300">
-          <span>選手交代（ピッチ選手 → ベンチ選手）</span>
-          <span id="subRemaining" class="text-emerald-400">残5枠</span>
+      <!-- ライブスタッツドロワー -->
+      <div id="matchStatsBox" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-2 text-xs"></div>
+
+      <!-- 視覚的な選手交代パネル -->
+      <div id="subDrawer" class="hidden bg-slate-950/95 border border-emerald-500/40 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between text-xs font-black">
+          <span class="text-emerald-300">🔄 選手交代（疲れた選手をタップ → ベンチ選手を選択）</span>
+          <span id="subRemaining" class="text-amber-300">残5枠</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-          <select id="subOutSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-bold"></select>
-          <select id="subInSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white font-bold"></select>
-        </div>
-        <button id="execSubBtn" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">交代を実行する</button>
+        <div id="subVisualArea" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
       </div>
 
-      <!-- 実況ログ（コンパクト） -->
+      <!-- 試合終了サマリー（MOM＆スタッツ） -->
+      <div id="matchSummaryBox" class="hidden bg-slate-950/95 border border-amber-400/40 rounded-2xl p-3.5 space-y-2.5"></div>
+
+      <!-- 実況タイムライン -->
       <div id="matchLogBox" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5 h-24 overflow-y-auto scrollbar-thin text-xs space-y-1"></div>
 
       <!-- 試合終了ボタン -->
-      <button id="finishMatchBtn" class="hidden w-full py-3 rounded-2xl btn-gold text-slate-950 text-sm font-black">結果を確認して戻る</button>
+      <button id="finishMatchBtn" class="hidden w-full py-3 rounded-2xl btn-gold text-slate-950 text-sm font-black">結果を確認してホームへ戻る</button>
     </div>
   </div>
 
@@ -1665,10 +1715,12 @@
       document.getElementById('topFunds').textContent = formatMoney(state.funds);
 
       const offerCnt = (state.incomingOffers || []).length;
+      const tiredStarters = state.squad.slice(0, 11).filter(p => p.stamina < 60).length;
+      const canTrainNow = !state.trainedThisRound && state.round < state.fixtures.length;
       const items = [
         { id:'home', icon:'🏠', label:'ホーム' },
-        { id:'squad', icon:'👕', label:'チーム' },
-        { id:'training', icon:'🏋️', label:'練習' },
+        { id:'squad', icon:'👕', label:'チーム', warn: tiredStarters > 0 ? tiredStarters : 0 },
+        { id:'training', icon:'🏋️', label:'練習', dot: canTrainNow },
         { id:'transfer', icon:'🤝', label:'移籍', badge:offerCnt },
         { id:'club', icon:'🏟️', label:'経営' },
         { id:'league', icon:'🏆', label:'大会' }
@@ -1677,7 +1729,9 @@
         '<button data-tab="' + it.id + '" class="nav-tab-btn w-full px-3.5 py-2.5 rounded-xl text-sm font-black flex items-center justify-between transition '
         + (activeTab === it.id ? 'bg-emerald-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800 hover:text-white') + '">'
         + '<span class="flex items-center gap-3"><span>' + it.icon + '</span><span>' + it.label + '</span></span>'
-        + (it.badge ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">' + it.badge + '</span>' : '')
+        + (it.badge ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">' + it.badge + '</span>'
+          : it.warn ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">疲' + it.warn + '</span>'
+          : it.dot ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow"></span>' : '')
         + '</button>'
       ).join('');
 
@@ -1685,7 +1739,9 @@
         '<button data-tab="' + it.id + '" class="nav-tab-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-black transition '
         + (activeTab === it.id ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400') + '">'
         + '<span class="text-base leading-none mb-0.5">' + it.icon + '</span><span>' + it.label + '</span>'
-        + (it.badge ? '<span class="absolute top-0.5 right-2 px-1 min-w-[14px] h-[14px] rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">' + it.badge + '</span>' : '')
+        + (it.badge ? '<span class="absolute top-0.5 right-2 px-1 min-w-[14px] h-[14px] rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">' + it.badge + '</span>'
+          : it.warn ? '<span class="absolute top-0.5 right-2 w-2.5 h-2.5 rounded-full bg-amber-400"></span>'
+          : it.dot ? '<span class="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-emerald-400"></span>' : '')
         + '</button>'
       ).join('');
 
@@ -1790,33 +1846,99 @@
       ) : '';
 
       const top5 = standings.slice(0, 5);
-      const standRows = top5.map((c, idx) =>
-        '<div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl text-xs ' + (c.isUser ? 'bg-emerald-500/15 border border-emerald-500/30 font-black text-white' : 'text-slate-300') + '">'
-        + '<span class="flex items-center gap-2 min-w-0"><span class="w-4 text-center tabular-nums font-black text-slate-400">' + (idx + 1) + '</span><span class="truncate">' + escapeHtml(c.name) + '</span></span>'
-        + '<span class="tabular-nums font-black text-emerald-400 shrink-0 ml-2">' + c.pts + 'pt</span>'
-        + '</div>'
-      ).join('');
+      const standRows = top5.map((c, idx) => {
+        const gd = c.gf - c.ga;
+        const gdStr = gd > 0 ? ('+' + gd) : String(gd);
+        const gdCls = gd > 0 ? 'text-emerald-400' : gd < 0 ? 'text-rose-400' : 'text-slate-400';
+        return '<div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl text-xs ' + (c.isUser ? 'bg-emerald-500/15 border border-emerald-500/30 font-black text-white' : 'text-slate-300') + '">'
+          + '<span class="flex items-center gap-2 min-w-0"><span class="w-4 text-center tabular-nums font-black text-slate-400">' + (idx + 1) + '</span><span class="truncate">' + escapeHtml(c.name) + '</span></span>'
+          + '<span class="flex items-center gap-2 shrink-0 ml-2 tabular-nums"><span class="text-[10px] font-bold ' + gdCls + '">得失' + gdStr + '</span><span class="font-black text-emerald-400">' + c.pts + 'pt</span></span>'
+          + '</div>';
+      }).join('');
+
+      // 今節のやることチェックリスト（直感的な進行ガイド）
+      const avgStamina = Math.round(state.squad.slice(0, 11).reduce((a, p) => a + p.stamina, 0) / Math.max(1, Math.min(11, state.squad.length)));
+      const tiredCnt = state.squad.slice(0, 11).filter(p => p.stamina < 60).length;
+      const indivRem = Math.max(0, getMaxIndivSlots() - (state.indivTrainedIds || []).length);
+      const todoItems = [];
+      if (!finished) {
+        todoItems.push({
+          go:'training', done: state.trainedThisRound,
+          icon:'🏋️', title:'今節のチーム練習',
+          sub: state.trainedThisRound ? '完了済み' : '試合前に実施して能力UP',
+          badge: state.trainedThisRound ? '済' : '未実施',
+          cls: state.trainedThisRound ? 'border-slate-800 bg-slate-950/50 text-slate-400' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+        });
+        todoItems.push({
+          go:'training', done: indivRem === 0,
+          icon:'🎯', title:'個人特別トレ',
+          sub: indivRem > 0 ? ('あと' + indivRem + '人特訓できます') : '今節枠を使い切りました',
+          badge: indivRem > 0 ? ('残' + indivRem) : '済',
+          cls: indivRem > 0 ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300' : 'border-slate-800 bg-slate-950/50 text-slate-400'
+        });
+        if (tiredCnt > 0) {
+          todoItems.push({
+            go:'squad', done: false,
+            icon:'⚠️', title:'スタメン疲労チェック',
+            sub: '体力60%未満が' + tiredCnt + '人（平均' + avgStamina + '%）',
+            badge: '要確認',
+            cls: 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+          });
+        }
+        if ((state.incomingOffers || []).length > 0) {
+          todoItems.push({
+            go:'transfer', done: false,
+            icon:'📨', title:'他クラブからのオファー',
+            sub: state.incomingOffers.length + '件の獲得オファーが届いています',
+            badge: state.incomingOffers.length + '件',
+            cls: 'border-rose-500/50 bg-rose-500/15 text-rose-300'
+          });
+        }
+        if (spSum.list.length < getSponsorSlotsMax()) {
+          todoItems.push({
+            go:'club', done: false,
+            icon:'💼', title:'スポンサー枠に空き',
+            sub: '現在 ' + spSum.list.length + '/' + getSponsorSlotsMax() + '枠（追加契約で増収）',
+            badge: '空きあり',
+            cls: 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+          });
+        }
+      }
+
+      const todoHtml = todoItems.length ? (
+        '<div class="glass-card rounded-2xl p-3.5 space-y-2">'
+        + '<div class="flex items-center justify-between"><span class="text-xs font-black text-white">📋 試合前のチェックリスト</span><span class="text-[10px] font-bold text-slate-400">タップして移動</span></div>'
+        + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">'
+        + todoItems.map(it =>
+            '<button data-go="' + it.go + '" class="quick-go-btn p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition hover:brightness-110 ' + it.cls + '">'
+            + '<div class="min-w-0"><div class="text-xs font-black truncate">' + it.icon + ' ' + it.title + '</div><div class="text-[10px] opacity-80 truncate mt-0.5">' + it.sub + '</div></div>'
+            + '<span class="shrink-0 px-2 py-0.5 rounded-lg bg-slate-950/60 text-[10px] font-black">' + it.badge + '</span>'
+            + '</button>'
+          ).join('')
+        + '</div></div>'
+      ) : '';
 
       container.innerHTML = '<div class="space-y-4">'
         + '<div class="glass-card rounded-2xl p-3 flex items-center gap-1.5 overflow-x-auto scrollbar-thin">' + routeChips + '</div>'
         + '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">'
         + '<div class="glass-card rounded-2xl p-3"><div class="text-[10px] font-bold text-slate-400">現在順位</div><div class="text-xl font-black text-white tabular-nums">' + myRank + '<span class="text-xs text-slate-400">位 / ' + standings.length + '</span></div></div>'
         + '<div class="glass-card rounded-2xl p-3"><div class="text-[10px] font-bold text-slate-400">勝点 (勝-分-敗)</div><div class="text-xl font-black text-emerald-400 tabular-nums">' + me.pts + '<span class="text-[11px] text-slate-400 ml-1">' + me.w + '-' + me.d + '-' + me.l + '</span></div></div>'
-        + '<div class="glass-card rounded-2xl p-3"><div class="text-[10px] font-bold text-slate-400">チーム戦力</div><div class="text-xl font-black text-sky-400 tabular-nums">' + teamPow + '<span class="text-[11px] text-slate-400 ml-1">' + state.formation + '</span></div></div>'
+        + '<div class="glass-card rounded-2xl p-3"><div class="text-[10px] font-bold text-slate-400">戦力 / 平均体力</div><div class="text-xl font-black text-sky-400 tabular-nums">' + teamPow + '<span class="text-[11px] ' + (avgStamina < 65 ? 'text-amber-400' : 'text-emerald-400') + ' ml-1.5">' + avgStamina + '%</span></div></div>'
         + '<div class="glass-card rounded-2xl p-3"><div class="text-[10px] font-bold text-slate-400">クラブ資金</div><div class="text-lg font-black text-amber-400 tabular-nums truncate">' + formatMoney(state.funds) + '</div></div>'
         + '</div>'
         + cupBanner
         + matchCard
+        + todoHtml
         + '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">'
         + '<div class="glass-card rounded-2xl p-4 space-y-2">'
         + '<div class="flex items-center justify-between"><span class="text-xs font-black text-white">📊 ' + meta.short + ' 上位</span><button id="goLeagueBtn" class="text-[11px] font-bold text-emerald-400 hover:underline">全順位 ›</button></div>'
         + standRows
         + '</div>'
         + '<div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3">'
-        + '<div class="text-xs font-black text-white">⚡ クイックアクション</div>'
+        + '<div class="text-xs font-black text-white">⚡ クイックメニュー</div>'
         + '<div class="grid grid-cols-2 gap-2">'
         + '<button data-go="training" class="quick-go-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-left text-xs font-black text-white">🏋️ 練習<div class="text-[10px] font-bold mt-0.5 ' + (state.trainedThisRound ? 'text-slate-400' : 'text-emerald-400') + '">' + (state.trainedThisRound ? '今節完了' : '未実施!') + '</div></button>'
-        + '<button data-go="squad" class="quick-go-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-left text-xs font-black text-white">👕 チーム<div class="text-[10px] font-bold text-slate-400 mt-0.5">' + state.squad.length + '人 / 12布陣</div></button>'
+        + '<button data-go="squad" class="quick-go-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-left text-xs font-black text-white">👕 チーム<div class="text-[10px] font-bold text-slate-400 mt-0.5">' + state.squad.length + '人 / ' + state.formation + '</div></button>'
         + '<button data-go="transfer" class="quick-go-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-left text-xs font-black text-white">🤝 移籍<div class="text-[10px] font-bold mt-0.5 ' + (state.incomingOffers.length ? 'text-rose-400' : 'text-slate-400') + '">' + (state.incomingOffers.length ? ('オファー' + state.incomingOffers.length + '件!') : getTransferWindowStatus().short) + '</div></button>'
         + '<button data-go="club" class="quick-go-btn p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-left text-xs font-black text-white">🏟️ 経営<div class="text-[10px] font-bold text-amber-400 mt-0.5">協賛 ' + spSum.list.length + '/' + getSponsorSlotsMax() + '枠</div></button>'
         + '</div></div>'
@@ -1850,6 +1972,17 @@
       const swapPlayer = selectedSquadIdx !== null ? state.squad[selectedSquadIdx] : null;
       const swapStarterSlotSp = (selectedSquadIdx !== null && selectedSquadIdx < 11 && form.slots[selectedSquadIdx])
         ? form.slots[selectedSquadIdx].sp : null;
+
+      // スタメン診断サマリー
+      let perfectFitCnt = 0, badFitCnt = 0, tiredStarterCnt = 0;
+      for (let i = 0; i < 11; i++) {
+        const sp = state.squad[i];
+        if (!sp || !form.slots[i]) continue;
+        const sc = getPosFitInfo(sp, form.slots[i].sp).score;
+        if (sc >= 2) perfectFitCnt++;
+        if (sc === 0) badFitCnt++;
+        if (sp.stamina < 60) tiredStarterCnt++;
+      }
 
       const formBtns = Object.keys(FORMATIONS).map(fk => {
         const active = fk === state.formation;
@@ -1922,8 +2055,12 @@
       container.innerHTML = '<div class="space-y-4">'
         + '<div class="glass-card rounded-3xl p-4 space-y-3">'
         + '<div class="flex flex-wrap items-center justify-between gap-2">'
-        + '<div><h2 class="text-base font-black text-white">📐 フォーメーション（全12種）</h2><div class="text-[11px] text-emerald-400 font-bold">' + form.tag + ' — ' + form.desc + '</div></div>'
+        + '<div><h2 class="text-base font-black text-white">📐 フォーメーション＆スタメン配置</h2><div class="text-[11px] text-emerald-400 font-bold">' + form.tag + ' — ' + form.desc + '</div></div>'
+        + '<div class="flex items-center gap-1.5 flex-wrap">'
         + '<span class="text-xs font-black text-sky-300 bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 rounded-full tabular-nums">戦力 ' + calcTeamPower() + '</span>'
+        + '<span class="text-[11px] font-black px-2.5 py-1 rounded-full border ' + (badFitCnt ? 'bg-rose-500/15 border-rose-400/40 text-rose-300' : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300') + '">適正◎○ ' + perfectFitCnt + '/11</span>'
+        + (tiredStarterCnt ? '<span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300">疲労 ' + tiredStarterCnt + '人</span>' : '')
+        + '</div>'
         + '</div>'
         + '<div class="flex flex-wrap gap-1.5">' + formBtns + '</div>'
         + '<div class="relative w-full max-w-md mx-auto aspect-[3/4] sm:aspect-[4/3] pitch-bg rounded-2xl overflow-hidden shadow-inner">'
@@ -2175,6 +2312,10 @@
       const indivDisabled = !selPlayer || alreadyIndiv || usedIndiv >= maxIndiv || state.funds < selIndivMenu.cost;
 
       container.innerHTML = '<div class="space-y-4">'
+        + '<div class="glass-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">'
+        + '<span class="font-black text-slate-200">⭐ 素質の見方：<span class="text-amber-400">黄星＝現在の実力</span> ／ <span class="text-cyan-300">青星＝伸びしろ</span></span>'
+        + '<span class="font-bold text-slate-400">練習場Lv.' + state.facilities.training + '（個人トレ枠 ' + maxIndiv + '人）</span>'
+        + '</div>'
         + reportHtml
         // 個人特別トレーニング
         + '<div class="glass-card rounded-3xl p-4 space-y-3 border border-cyan-500/30">'
@@ -2714,16 +2855,21 @@
         body = '<div class="glass-card rounded-3xl p-4 overflow-x-auto scrollbar-thin">'
           + '<div class="text-sm font-black text-white mb-3">' + meta.name + '（全' + table.length + 'クラブ）</div>'
           + '<table class="w-full text-xs"><thead><tr class="text-slate-400 border-b border-slate-800">'
-          + '<th class="py-2 text-left w-7">#</th><th class="text-left">クラブ</th><th>試</th><th>勝</th><th>分</th><th>敗</th><th>差</th><th class="text-right">勝点</th></tr></thead><tbody>'
+          + '<th class="py-2 text-left w-7">#</th><th class="text-left">クラブ</th><th class="px-1">試</th><th class="px-1">勝</th><th class="px-1">分</th><th class="px-1">敗</th><th class="hidden sm:table-cell px-1">得点</th><th class="hidden sm:table-cell px-1">失点</th><th class="px-1 whitespace-nowrap">得失点差</th><th class="text-right pl-1">勝点</th></tr></thead><tbody>'
           + table.map((c, i) => {
               const mark = i < meta.promoSpots ? 'text-emerald-400' : (meta.relegSpots > 0 && i >= table.length - meta.relegSpots ? 'text-rose-400' : 'text-slate-400');
+              const gd = c.gf - c.ga;
+              const gdStr = gd > 0 ? ('+' + gd) : String(gd);
+              const gdCls = gd > 0 ? 'text-emerald-400 font-bold' : gd < 0 ? 'text-rose-400 font-bold' : 'text-slate-400';
               return '<tr class="border-b border-slate-800/50 ' + (c.isUser ? 'bg-emerald-500/15 font-black text-white' : 'text-slate-300') + '">'
                 + '<td class="py-2 tabular-nums font-black ' + mark + '">' + (i + 1) + '</td>'
-                + '<td class="py-2 truncate max-w-[160px]">' + escapeHtml(c.name) + '</td>'
-                + '<td class="text-center tabular-nums">' + c.p + '</td><td class="text-center tabular-nums">' + c.w + '</td>'
-                + '<td class="text-center tabular-nums">' + c.d + '</td><td class="text-center tabular-nums">' + c.l + '</td>'
-                + '<td class="text-center tabular-nums">' + (c.gf - c.ga) + '</td>'
-                + '<td class="text-right tabular-nums font-black text-emerald-400">' + c.pts + '</td></tr>';
+                + '<td class="py-2 truncate max-w-[140px] sm:max-w-[180px]">' + escapeHtml(c.name) + '</td>'
+                + '<td class="text-center tabular-nums px-1">' + c.p + '</td><td class="text-center tabular-nums px-1">' + c.w + '</td>'
+                + '<td class="text-center tabular-nums px-1">' + c.d + '</td><td class="text-center tabular-nums px-1">' + c.l + '</td>'
+                + '<td class="hidden sm:table-cell text-center tabular-nums px-1 text-slate-300">' + c.gf + '</td>'
+                + '<td class="hidden sm:table-cell text-center tabular-nums px-1 text-slate-300">' + c.ga + '</td>'
+                + '<td class="text-center tabular-nums px-1 ' + gdCls + '">' + gdStr + '</td>'
+                + '<td class="text-right tabular-nums pl-1 font-black text-emerald-400">' + c.pts + '</td></tr>';
             }).join('')
           + '</tbody></table></div>';
       } else if (leagueSubTab === 'emperor') {
@@ -2782,8 +2928,21 @@
     }
 
     /* =========================================================================
-       14. 2Dライブ試合シミュレーション（Canvas + 采配 + PK戦）
+       14. 2Dライブ試合シミュレーション（本格2Dエンジン + リアルタイム指揮 + PK戦）
     ========================================================================= */
+    const TACTICS_META = {
+      pos:   { label:'🎯 繋ぐ',   att:0.002, def:-0.001, poss:+7, sta:0.0,  passSpeed:1.08, desc:'丁寧なパス回しで支配率UP' },
+      cnt:   { label:'⚡ 速攻',   att:0.003, def:-0.004, poss:-6, sta:0.05, passSpeed:1.25, desc:'堅守から一気に裏を突く' },
+      wing:  { label:'🪽 サイド', att:0.005, def:0.001,  poss:+1, sta:0.08, passSpeed:1.12, desc:'両サイドからクロス連発' },
+      press: { label:'🔥 プレス', att:0.007, def:-0.003, poss:+5, sta:0.22, passSpeed:1.20, desc:'高い位置で奪い決定機増（体力消費増）' }
+    };
+
+    const SHOUT_META = {
+      encourage: { label:'🔥 鼓舞する',   badge:'🔥 士気UP中',  dur:12, att:+0.011, def:-0.003, mom:+16, log:'監督が選手を鼓舞！チーム全体の士気が急上昇！' },
+      tighten:   { label:'🧱 守備集中',   badge:'🧱 鉄壁集中',  dur:12, att:-0.004, def:-0.012, mom:+8,  log:'「ラインを締めろ！」守備ブロックの集中力が向上！' },
+      push:      { label:'🏃 全力プレス', badge:'🏃 猛プレス中', dur:10, att:+0.015, def:+0.002, mom:+20, log:'「前から行け！」前線からの猛プレスで相手を押し込む！' }
+    };
+
     function simulateOtherLeagueMatches() {
       Object.entries(state.worldLeagues).forEach(entry => {
         const key = entry[0];
@@ -2804,14 +2963,64 @@
       });
     }
 
-    function pickScorer() {
+    function pickScorer(preferWing) {
       const st = state.squad.slice(0, 11);
-      const wMap = { CF:6.0, WG:4.5, OMF:3.8, SH:3.0, CMF:2.0, WB:1.4, DMF:1.0, SB:0.8, CB:0.7, GK:0.04 };
-      const weights = st.map(p => wMap[getPlayerMainPos(p)] || 1.5);
+      const wMap = preferWing
+        ? { CF:5.2, WG:6.2, OMF:3.2, SH:4.5, CMF:1.8, WB:2.4, DMF:0.9, SB:1.4, CB:0.8, GK:0.04 }
+        : { CF:6.2, WG:4.6, OMF:3.8, SH:3.0, CMF:2.0, WB:1.4, DMF:1.0, SB:0.8, CB:0.7, GK:0.04 };
+      const weights = st.map(p => (wMap[getPlayerMainPos(p)] || 1.5) * (0.65 + (p.stamina || 80) / 250));
       const total = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * total;
       for (let i = 0; i < st.length; i++) { r -= weights[i]; if (r <= 0) return st[i]; }
       return st[st.length - 1] || state.squad[0];
+    }
+
+    function pickAssister(scorer) {
+      const st = state.squad.slice(1, 11).filter(p => !scorer || p.id !== scorer.id);
+      if (!st.length) return null;
+      const wMap = { OMF:5.5, SH:5.0, WG:4.8, CMF:4.2, WB:4.0, SB:3.6, DMF:2.6, CF:2.2, CB:0.8 };
+      const weights = st.map(p => wMap[getPlayerMainPos(p)] || 1.5);
+      const total = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < st.length; i++) { r -= weights[i]; if (r <= 0) return st[i]; }
+      return st[0];
+    }
+
+    function spawnGoalParticles(side) {
+      if (!match) return;
+      const colors = side === 'home' ? [state.club.emblem.primary || '#10b981', '#fbbf24', '#ffffff'] : ['#f43f5e', '#fbbf24', '#ffffff'];
+      const ox = side === 'home' ? 0.96 : 0.04;
+      for (let i = 0; i < 34; i++) {
+        const ang = (Math.random() - 0.5) * Math.PI * 1.4 + (side === 'home' ? Math.PI : 0);
+        const spd = 0.08 + Math.random() * 0.25;
+        match.particles.push({
+          x: ox, y: 0.5 + (Math.random() - 0.5) * 0.16,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 1.0, color: pick(colors), size: 2.5 + Math.random() * 3.5
+        });
+      }
+      match.netShake = 1.0;
+    }
+
+    function triggerMatchBanner(opts) {
+      const b = document.getElementById('goalBanner');
+      const card = document.getElementById('goalBannerCard');
+      if (!b || !card) return;
+      const borderCls = opts.kind === 'goal' ? 'border-amber-400'
+        : opts.kind === 'concede' ? 'border-rose-500'
+        : opts.kind === 'save' ? 'border-sky-400'
+        : 'border-emerald-400';
+      card.className = 'bg-slate-950/95 border-2 rounded-3xl px-5 py-3.5 flex items-center gap-3.5 shadow-2xl animate-pop ' + borderCls;
+      document.getElementById('goalFaceBox').innerHTML = opts.player
+        ? generatePlayerFaceSVG(opts.player, state.club.emblem, 56)
+        : generateClubBadgeFromName(match.opp, 56);
+      document.getElementById('goalEventTitle').textContent = opts.title || '⚽ GOAL!!';
+      document.getElementById('goalEventTitle').className = 'text-xs font-black tracking-widest ' + (opts.titleCls || 'text-amber-400');
+      document.getElementById('goalScorerText').textContent = opts.main || '';
+      document.getElementById('goalSubText').textContent = opts.sub || '';
+      b.classList.remove('hidden'); b.classList.add('flex');
+      clearTimeout(match._bannerTimer);
+      match._bannerTimer = setTimeout(() => { b.classList.add('hidden'); b.classList.remove('flex'); }, opts.dur || 1150);
     }
 
     function startMatch(opts) {
@@ -2819,7 +3028,7 @@
       const myPow = calcTeamPower();
       const oppPow = opts.oppOvr || 40;
 
-      // スキップ即決モード
+      // ホーム画面からの即スキップモード
       if (opts.skip) {
         const diff = (myPow - oppPow) * 0.07 + (opts.isHome ? 0.25 : 0);
         let hg = clamp(Math.round(1.25 + diff + (Math.random() - 0.35) * 2.6), 0, 6);
@@ -2828,25 +3037,33 @@
         if (opts.comp !== 'league' && hg === ag) {
           const userWinPk = Math.random() < clamp(0.5 + (myPow - oppPow) * 0.01, 0.25, 0.78);
           pkText = userWinPk ? '5-4' : '4-5';
-          finalizeMatchResult({ comp:opts.comp, opp:opts.opp, oppLevel:opts.oppLevel, hg, ag, isHome:opts.isHome, pkWin:userWinPk, pkText });
+          finalizeMatchResult({ comp:opts.comp, opp:opts.opp, oppLevel:opts.oppLevel, hg, ag, isHome:opts.isHome, pkWin:userWinPk, pkText, livePlayed:false });
           return;
         }
-        for (let i = 0; i < hg; i++) { const sc = pickScorer(); if (sc) sc.goals++; }
-        finalizeMatchResult({ comp:opts.comp, opp:opts.opp, oppLevel:opts.oppLevel, hg, ag, isHome:opts.isHome, pkWin:null, pkText:null });
+        for (let i = 0; i < hg; i++) { const sc = pickScorer(false); if (sc) sc.goals++; }
+        finalizeMatchResult({ comp:opts.comp, opp:opts.opp, oppLevel:opts.oppLevel, hg, ag, isHome:opts.isHome, pkWin:null, pkText:null, livePlayed:false });
         return;
       }
 
-      // 2Dライブモード
+      // 本格2Dライブモード
       match = {
         comp: opts.comp, opp: opts.opp, oppLevel: opts.oppLevel || 1,
         oppPow, myPow, isHome: opts.isHome,
-        hg: 0, ag: 0, minute: 0, maxMin: 90, extraTime: false,
-        speed: 1, mentality: 'bal', subsLeft: 5,
+        hg: 0, ag: 0, minute: 0, maxMin: 90, extraTime: false, halfNotified: false,
+        speed: 1, paused: false,
+        mentality: 'bal', tactic: 'pos',
+        subsLeft: 5, selectedSubOut: null,
+        shoutsLeft: 3, activeShout: null, shoutEndMin: 0,
+        momentum: 50, // 0(相手圧倒)〜100(自チーム圧倒)
         finished: false, pkActive: false,
-        ball: { x:0.5, y:0.5, tx:0.5, ty:0.5 },
+        ball: { x:0.5, y:0.5, tx:0.5, ty:0.5, ownerSide:'home', ownerIdx:6, trail:[], passCooldown:0.8 },
         homeDots: [], awayDots: [],
+        particles: [], netShake: 0,
         lastLogMin: -1, homePoss: 50,
-        logs: ['0\' キックオフ！'],
+        statusText: 'キックオフ！',
+        stats: { hShots:0, aShots:0, hOn:0, aOn:0, hXg:0, aXg:0, hCk:0, aCk:0, hSaves:0, aSaves:0 },
+        playerRatings: {}, // id -> score for MOM
+        logs: [{ m:0, icon:'📣', text:'キックオフ！勝利を目指して戦おう！', cls:'text-emerald-300 font-bold' }],
         pk: null
       };
 
@@ -2854,8 +3071,13 @@
       for (let i = 0; i < 11; i++) {
         const sl = form.slots[i];
         const p = state.squad[i];
-        match.homeDots.push({ bx: (100 - sl.y) / 100 * 0.45 + 0.04, by: sl.x / 100, x: 0.25, y: sl.x / 100, num: p ? p.number : i + 1 });
-        match.awayDots.push({ bx: 0.96 - ((100 - sl.y) / 100 * 0.45), by: 1 - sl.x / 100, x: 0.75, y: 1 - sl.x / 100, num: i + 1 });
+        if (p) match.playerRatings[p.id] = 6.0;
+        const hx = (100 - sl.y) / 100 * 0.45 + 0.04;
+        const hy = sl.x / 100;
+        match.homeDots.push({ bx:hx, by:hy, x:hx, y:hy, num: p ? p.number : i + 1, name: p ? p.name.split(' ')[0] : ('P' + (i + 1)), sp: sl.sp });
+        const ax = 0.96 - ((100 - sl.y) / 100 * 0.45);
+        const ay = 1 - sl.x / 100;
+        match.awayDots.push({ bx:ax, by:ay, x:ax, y:ay, num: i + 1 });
       }
 
       const modal = document.getElementById('matchModal');
@@ -2864,15 +3086,63 @@
       document.getElementById('matchAwayCrest').innerHTML = generateClubBadgeFromName(opts.opp, 40);
       document.getElementById('matchHomeName').textContent = state.club.name;
       document.getElementById('matchAwayName').textContent = opts.opp;
-      document.getElementById('matchCompBadge').textContent = opts.comp === 'league' ? getCurrentMeta().short : (opts.comp === 'emperor' ? '天皇杯' : 'ルヴァン杯');
+      document.getElementById('matchCompBadge').textContent = opts.comp === 'league' ? getCurrentMeta().short : (opts.comp === 'emperor' ? '👑 天皇杯' : '🥇 ルヴァン杯');
       document.getElementById('pkOverlay').classList.add('hidden'); document.getElementById('pkOverlay').classList.remove('flex');
       document.getElementById('finishMatchBtn').classList.add('hidden');
+      document.getElementById('matchSummaryBox').classList.add('hidden');
       document.getElementById('subDrawer').classList.add('hidden');
+      document.getElementById('matchStatsBox').classList.add('hidden');
+
+      // ボタン見た目初期化
+      syncMatchControlStyles();
       updateMatchUI();
       resizePitchCanvas();
       lastFrameTs = performance.now();
       if (matchRafId) cancelAnimationFrame(matchRafId);
       matchRafId = requestAnimationFrame(matchLoop);
+    }
+
+    function syncMatchControlStyles() {
+      if (!match) return;
+      const pauseBtn = document.getElementById('pauseMatchBtn');
+      if (pauseBtn) {
+        pauseBtn.textContent = match.paused ? '▶ 再開' : '⏸ 一時停止';
+        pauseBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-black ' + (match.paused ? 'bg-amber-500 border-amber-300 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-white');
+      }
+      document.querySelectorAll('.speed-btn').forEach(x => {
+        const active = parseInt(x.dataset.speed, 10) === match.speed;
+        x.className = 'speed-btn px-2.5 py-1.5 rounded-xl text-xs font-black ' + (active ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300');
+      });
+      document.querySelectorAll('.ment-btn').forEach(x => {
+        const active = x.dataset.ment === match.mentality;
+        const base = x.dataset.ment === 'def' ? 'text-sky-300' : x.dataset.ment === 'att' ? 'text-rose-300' : 'text-white';
+        x.className = 'ment-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-black transition ' + (active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 ' + base);
+      });
+      document.querySelectorAll('.tac-btn').forEach(x => {
+        const active = x.dataset.tac === match.tactic;
+        x.className = 'tac-btn flex-1 py-1.5 px-1.5 rounded-xl text-[10px] font-black transition ' + (active ? 'bg-cyan-600 text-white shadow' : 'bg-slate-800 text-slate-300');
+      });
+      const shoutDis = match.shoutsLeft <= 0 || !!match.activeShout || match.finished;
+      document.getElementById('shoutLeftText').textContent = '(残' + match.shoutsLeft + ')';
+      document.querySelectorAll('.shout-btn').forEach(x => {
+        x.disabled = shoutDis;
+        x.style.opacity = shoutDis ? '0.45' : '1';
+      });
+    }
+
+    function triggerShout(type) {
+      if (!match || match.finished || match.pkActive || match.shoutsLeft <= 0 || match.activeShout) return;
+      const def = SHOUT_META[type];
+      if (!def) return;
+      match.shoutsLeft--;
+      match.activeShout = type;
+      match.shoutEndMin = match.minute + def.dur;
+      match.momentum = clamp(match.momentum + def.mom, 10, 95);
+      match.statusText = def.badge + '！';
+      Sound.playGoal();
+      addMatchLog(Math.floor(match.minute), '📣', def.log, 'text-amber-300 font-black');
+      syncMatchControlStyles();
+      updateMatchUI();
     }
 
     function resizePitchCanvas() {
@@ -2884,73 +3154,338 @@
       cv.height = Math.max(200, Math.floor(r.height));
     }
 
-    function addMatchLog(txt) {
+    function addMatchLog(min, icon, text, cls) {
       if (!match) return;
-      match.logs.unshift(txt);
+      match.logs.unshift({ m:min, icon:icon || '•', text, cls: cls || 'text-slate-200' });
       const box = document.getElementById('matchLogBox');
-      if (box) box.innerHTML = match.logs.slice(0, 20).map(l => '<div class="text-slate-200">' + escapeHtml(l) + '</div>').join('');
+      if (box) {
+        box.innerHTML = match.logs.slice(0, 28).map(l =>
+          '<div class="flex items-start gap-1.5 ' + l.cls + '"><span class="text-slate-500 tabular-nums shrink-0 w-7">' + l.m + '\'</span><span class="shrink-0">' + l.icon + '</span><span>' + escapeHtml(l.text) + '</span></div>'
+        ).join('');
+      }
     }
 
-    function flashGoalBanner(player) {
-      const b = document.getElementById('goalBanner');
-      if (!b) return;
-      document.getElementById('goalFaceBox').innerHTML = player ? generatePlayerFaceSVG(player, state.club.emblem, 56) : generateClubBadgeFromName(match.opp, 56);
-      document.getElementById('goalScorerText').textContent = player ? ('#' + player.number + ' ' + player.name) : (match.opp + ' 得点');
-      b.classList.remove('hidden'); b.classList.add('flex');
-      setTimeout(() => { b.classList.add('hidden'); b.classList.remove('flex'); }, 1250);
+    function renderLiveStatsBox() {
+      if (!match) return;
+      const box = document.getElementById('matchStatsBox');
+      if (!box) return;
+      const s = match.stats;
+      const row = (lbl, hv, av, fmt) => {
+        const tot = Math.max(0.01, hv + av);
+        const hp = Math.round((hv / tot) * 100);
+        return '<div class="space-y-0.5">'
+          + '<div class="flex justify-between font-black tabular-nums"><span class="text-emerald-400">' + (fmt ? fmt(hv) : hv) + '</span><span class="text-slate-400 text-[10px]">' + lbl + '</span><span class="text-rose-400">' + (fmt ? fmt(av) : av) + '</span></div>'
+          + '<div class="h-1.5 bg-slate-800 rounded-full overflow-hidden flex"><div class="bg-emerald-500 h-full" style="width:' + hp + '%"></div><div class="bg-rose-500 h-full" style="width:' + (100 - hp) + '%"></div></div>'
+          + '</div>';
+      };
+      box.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2">'
+        + row('ボール支配率', match.homePoss, 100 - match.homePoss, v => v + '%')
+        + row('シュート数', s.hShots, s.aShots)
+        + row('枠内シュート', s.hOn, s.aOn)
+        + row('ゴール期待値 (xG)', s.hXg, s.aXg, v => v.toFixed(2))
+        + row('コーナーキック', s.hCk, s.aCk)
+        + row('GKセーブ', s.hSaves, s.aSaves)
+        + '</div>';
+    }
+
+    function renderMatchSubDrawer() {
+      if (!match) return;
+      const area = document.getElementById('subVisualArea');
+      if (!area) return;
+      const form = FORMATIONS[state.formation] || FORMATIONS['4-4-2'];
+      if (match.selectedSubOut === null) {
+        // 一番体力が減っている選手をデフォルト選択
+        let lowI = 1, lowS = 999;
+        for (let i = 1; i < 11; i++) {
+          if (state.squad[i] && state.squad[i].stamina < lowS) { lowS = state.squad[i].stamina; lowI = i; }
+        }
+        match.selectedSubOut = lowI;
+      }
+      const outIdx = match.selectedSubOut;
+      const targetSp = form.slots[outIdx] ? form.slots[outIdx].sp : 'CMF';
+
+      const pitchList = state.squad.slice(0, 11).map((p, i) => {
+        const slSp = form.slots[i] ? form.slots[i].sp : getPlayerMainPos(p);
+        const sel = i === outIdx;
+        const staCls = p.stamina < 50 ? 'bg-rose-500' : p.stamina < 72 ? 'bg-amber-400' : 'bg-emerald-500';
+        return '<button data-subout="' + i + '" class="sub-out-btn w-full p-1.5 rounded-xl border flex items-center gap-2 text-left transition ' + (sel ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600') + '">'
+          + '<div class="w-7 h-7 shrink-0">' + generatePlayerFaceSVG(p, state.club.emblem, 28) + '</div>'
+          + '<div class="min-w-0 flex-1">'
+          + '<div class="flex items-center justify-between text-[11px] font-black"><span class="text-white truncate">[' + slSp + '] #' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + '</span><span class="tabular-nums ' + (p.stamina < 55 ? 'text-rose-400' : 'text-slate-300') + '">' + p.stamina + '%</span></div>'
+          + '<div class="h-1 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div class="' + staCls + ' h-full" style="width:' + p.stamina + '%"></div></div>'
+          + '</div></button>';
+      }).join('');
+
+      const benchList = state.squad.slice(11).map((p, bi) => {
+        const realIdx = bi + 11;
+        const fit = getPosFitInfo(p, targetSp);
+        return '<button data-subin="' + realIdx + '" class="sub-in-btn w-full p-1.5 rounded-xl border border-slate-800 hover:border-emerald-400 bg-slate-900/90 flex items-center justify-between gap-2 text-left transition">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<div class="w-7 h-7 shrink-0">' + generatePlayerFaceSVG(p, state.club.emblem, 28) + '</div>'
+          + '<div class="min-w-0"><div class="text-[11px] font-black text-white truncate">#' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + ' <span class="text-emerald-400">OVR' + p.ovr + '</span></div>'
+          + '<div class="text-[10px] text-slate-400">' + getPlayerMainPos(p) + ' • 体力' + p.stamina + '%</div></div></div>'
+          + '<span class="shrink-0 px-2 py-0.5 rounded-lg border text-[10px] font-black ' + fit.badgeCls + '">' + targetSp + ':' + fit.mark + '</span>'
+          + '</button>';
+      }).join('');
+
+      area.innerHTML = '<div class="space-y-1"><div class="text-[10px] font-black text-amber-300">① 交代で下げる選手（ピッチ上）</div><div class="space-y-1 max-h-44 overflow-y-auto scrollbar-thin pr-1">' + pitchList + '</div></div>'
+        + '<div class="space-y-1"><div class="text-[10px] font-black text-emerald-300">② 投入するベンチ選手（枠：' + targetSp + '）</div><div class="space-y-1 max-h-44 overflow-y-auto scrollbar-thin pr-1">' + (benchList || '<div class="text-xs text-slate-500 p-3">ベンチ選手がいません</div>') + '</div></div>';
+
+      area.querySelectorAll('.sub-out-btn').forEach(b => b.onclick = () => {
+        match.selectedSubOut = parseInt(b.dataset.subout, 10);
+        Sound.playClick(); renderMatchSubDrawer();
+      });
+      area.querySelectorAll('.sub-in-btn').forEach(b => b.onclick = () => {
+        if (!match || match.subsLeft <= 0) return;
+        const outI = match.selectedSubOut;
+        const inI = parseInt(b.dataset.subin, 10);
+        if (outI === null || isNaN(inI) || !state.squad[inI]) return;
+        const pOut = state.squad[outI], pIn = state.squad[inI];
+        state.squad[outI] = pIn; state.squad[inI] = pOut;
+        if (match.homeDots[outI]) {
+          match.homeDots[outI].num = pIn.number;
+          match.homeDots[outI].name = pIn.name.split(' ')[0];
+        }
+        match.playerRatings[pIn.id] = 6.3;
+        match.subsLeft--;
+        match.myPow = calcTeamPower();
+        match.momentum = clamp(match.momentum + 6, 10, 95);
+        Sound.playClick();
+        addMatchLog(Math.floor(match.minute), '🔄', '交代：' + pOut.name + ' → ' + pIn.name + '（フレッシュな投入！）', 'text-cyan-300 font-bold');
+        document.getElementById('subDrawer').classList.add('hidden');
+        updateMatchUI();
+      });
+    }
+
+    function renderMatchSummary() {
+      if (!match) return;
+      const box = document.getElementById('matchSummaryBox');
+      if (!box) return;
+      // MOM選出
+      let bestId = null, bestR = -1;
+      Object.entries(match.playerRatings).forEach(kv => { if (kv[1] > bestR) { bestR = kv[1]; bestId = kv[0]; } });
+      const mom = state.squad.find(p => p.id === bestId) || state.squad[0];
+      const s = match.stats;
+      box.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3">'
+        + '<div class="flex items-center gap-3">'
+        + (mom ? '<div class="w-12 h-12 shrink-0">' + generatePlayerFaceSVG(mom, state.club.emblem, 48) + '</div>' : '')
+        + '<div><div class="text-[10px] font-black text-amber-400">🌟 MAN OF THE MATCH</div>'
+        + '<div class="text-sm font-black text-white">#' + (mom ? mom.number : '') + ' ' + escapeHtml(mom ? mom.name : '') + ' <span class="text-emerald-400 text-xs">評価 ' + Math.min(9.9, bestR).toFixed(1) + '</span></div></div></div>'
+        + '<div class="flex gap-3 text-xs text-center tabular-nums">'
+        + '<div><div class="text-[10px] text-slate-400">シュート</div><div class="font-black text-white">' + s.hShots + ' - ' + s.aShots + '</div></div>'
+        + '<div><div class="text-[10px] text-slate-400">枠内</div><div class="font-black text-emerald-400">' + s.hOn + ' - ' + s.aOn + '</div></div>'
+        + '<div><div class="text-[10px] text-slate-400">xG</div><div class="font-black text-sky-300">' + s.hXg.toFixed(1) + ' - ' + s.aXg.toFixed(1) + '</div></div>'
+        + '</div></div>';
+      box.classList.remove('hidden');
     }
 
     function updateMatchUI() {
       if (!match) return;
       document.getElementById('matchHomeScore').textContent = match.hg;
       document.getElementById('matchAwayScore').textContent = match.ag;
-      document.getElementById('matchClock').textContent = match.finished ? 'FT' : (Math.floor(match.minute) + "'");
+      const mInt = Math.floor(match.minute);
+      document.getElementById('matchClock').textContent = match.finished ? 'FT' : (mInt + "'");
+      const phase = match.finished ? '試合終了' : match.extraTime ? (mInt < 105 ? '延長前' : '延長後') : (mInt < 45 ? '前半' : '後半');
+      document.getElementById('matchPhaseBadge').textContent = phase;
       document.getElementById('matchHomePoss').textContent = '支配率 ' + match.homePoss + '%';
+      document.getElementById('matchStatusBanner').textContent = match.statusText || '';
+      document.getElementById('matchMomHome').style.width = clamp(Math.round(match.momentum), 10, 90) + '%';
+      document.getElementById('matchMomAway').style.width = (100 - clamp(Math.round(match.momentum), 10, 90)) + '%';
       document.getElementById('subRemaining').textContent = '残' + match.subsLeft + '枠';
+      document.getElementById('subBtnBadge').textContent = '(' + match.subsLeft + ')';
+
+      const buffEl = document.getElementById('matchActiveBuffBadge');
+      if (match.activeShout && SHOUT_META[match.activeShout]) {
+        buffEl.textContent = SHOUT_META[match.activeShout].badge;
+        buffEl.classList.remove('hidden');
+      } else {
+        buffEl.classList.add('hidden');
+      }
+
+      if (!document.getElementById('matchStatsBox').classList.contains('hidden')) {
+        renderLiveStatsBox();
+      }
       const box = document.getElementById('matchLogBox');
-      if (box) box.innerHTML = match.logs.slice(0, 20).map(l => '<div class="text-slate-200">' + escapeHtml(l) + '</div>').join('');
+      if (box) {
+        box.innerHTML = match.logs.slice(0, 28).map(l =>
+          '<div class="flex items-start gap-1.5 ' + l.cls + '"><span class="text-slate-500 tabular-nums shrink-0 w-7">' + l.m + '\'</span><span class="shrink-0">' + l.icon + '</span><span>' + escapeHtml(l.text) + '</span></div>'
+        ).join('');
+      }
+    }
+
+    function pickNextBallTarget(side, curIdx) {
+      if (side === 'home') {
+        const candidates = [1,2,3,4,5,6,7,8,9,10].filter(i => i !== curIdx);
+        // 攻撃戦術に応じて前線へ繋ぎやすくする
+        const forwardBias = match.tactic === 'cnt' ? 0.72 : match.tactic === 'wing' ? 0.65 : 0.55;
+        if (Math.random() < forwardBias) {
+          const front = candidates.filter(i => i >= 5);
+          return pick(front.length ? front : candidates);
+        }
+        return pick(candidates);
+      }
+      const cands = [1,2,3,4,5,6,7,8,9,10].filter(i => i !== curIdx);
+      return pick(cands);
     }
 
     function stepMatchEvents(dtSec) {
-      if (!match || match.finished || match.pkActive) return;
-      match.minute += dtSec * 3.8 * match.speed;
-      if (Math.random() < 0.04) {
-        match.ball.tx = 0.08 + Math.random() * 0.84;
-        match.ball.ty = 0.1 + Math.random() * 0.8;
+      if (!match || match.finished || match.pkActive || match.paused) return;
+      const tac = TACTICS_META[match.tactic] || TACTICS_META.pos;
+      match.minute += dtSec * 3.4 * match.speed;
+
+      // パーティクル・ネット揺れ更新
+      if (match.netShake > 0) match.netShake = Math.max(0, match.netShake - dtSec * 2.5);
+      match.particles = match.particles.filter(pt => {
+        pt.x += pt.vx * dtSec; pt.y += pt.vy * dtSec; pt.life -= dtSec * 1.4;
+        return pt.life > 0;
+      });
+
+      // ボールパス＆ドリブルの自然な動き
+      match.ball.passCooldown -= dtSec * (tac.passSpeed || 1.0) * Math.min(2.5, match.speed);
+      if (match.ball.passCooldown <= 0) {
+        match.ball.passCooldown = 0.55 + Math.random() * 0.75;
+        const keepProb = match.ball.ownerSide === 'home'
+          ? clamp((match.homePoss + (match.momentum - 50) * 0.4) / 100, 0.35, 0.82)
+          : clamp((100 - match.homePoss - (match.momentum - 50) * 0.4) / 100, 0.32, 0.78);
+        if (Math.random() < keepProb) {
+          match.ball.ownerIdx = pickNextBallTarget(match.ball.ownerSide, match.ball.ownerIdx);
+        } else {
+          match.ball.ownerSide = match.ball.ownerSide === 'home' ? 'away' : 'home';
+          match.ball.ownerIdx = randInt(2, 9);
+        }
+        const dots = match.ball.ownerSide === 'home' ? match.homeDots : match.awayDots;
+        const d = dots[match.ball.ownerIdx] || dots[5];
+        if (d) { match.ball.tx = d.x; match.ball.ty = d.y; }
       }
+
+      // シャウト終了判定
+      if (match.activeShout && match.minute >= match.shoutEndMin) {
+        match.activeShout = null;
+        syncMatchControlStyles();
+      }
+
       const mInt = Math.floor(match.minute);
       if (mInt > match.lastLogMin && mInt <= match.maxMin) {
         match.lastLogMin = mInt;
-        const mentAtt = match.mentality === 'att' ? 0.014 : match.mentality === 'def' ? -0.008 : 0;
-        const mentDef = match.mentality === 'def' ? -0.010 : match.mentality === 'att' ? 0.008 : 0;
-        const diff = (match.myPow - match.oppPow) * 0.0014;
-        const pH = clamp(0.022 + diff + mentAtt + (match.isHome ? 0.004 : 0), 0.006, 0.065);
-        const pA = clamp(0.021 - diff + mentDef, 0.006, 0.06);
-        match.homePoss = clamp(Math.round(50 + (match.myPow - match.oppPow) * 0.6 + (Math.random() * 10 - 5)), 30, 72);
 
-        if (Math.random() < pH) {
-          match.hg++;
-          const sc = pickScorer();
-          if (sc) sc.goals++;
-          match.ball.tx = 0.96; match.ball.ty = 0.5;
-          Sound.playGoal();
-          addMatchLog(mInt + "' ⚽ GOAL!! #" + (sc ? sc.number : '?') + ' ' + (sc ? sc.name : ''));
-          flashGoalBanner(sc);
-        } else if (Math.random() < pA) {
-          match.ag++;
-          match.ball.tx = 0.04; match.ball.ty = 0.5;
-          Sound.tone(240, 0.25, 'sawtooth', 0.05);
-          addMatchLog(mInt + "' 😢 失点… " + match.opp + ' のゴール');
-          flashGoalBanner(null);
+        // ハーフタイム通知
+        if (mInt === 45 && !match.halfNotified) {
+          match.halfNotified = true;
+          match.statusText = 'ハーフタイム（後半開始！）';
+          addMatchLog(45, '⏱️', '前半終了（' + match.hg + '-' + match.ag + '） 後半キックオフ！', 'text-sky-300 font-bold');
+        }
+
+        // 試合中のリアルな体力消費（1分ごと）
+        const staDrain = 0.13 + tac.sta * 0.25 + (match.mentality === 'att' ? 0.04 : 0);
+        for (let i = 0; i < 11; i++) {
+          const p = state.squad[i];
+          if (p) p.stamina = clamp(Math.round((p.stamina - staDrain) * 10) / 10, 15, 100);
+        }
+        if (mInt % 5 === 0) match.myPow = calcTeamPower();
+
+        // 戦術・姿勢・シャウト補正合算
+        const shout = match.activeShout ? SHOUT_META[match.activeShout] : null;
+        const mentAtt = match.mentality === 'att' ? 0.014 : match.mentality === 'def' ? -0.009 : 0;
+        const mentDef = match.mentality === 'def' ? -0.011 : match.mentality === 'att' ? 0.009 : 0;
+        const diff = (match.myPow - match.oppPow) * 0.0014;
+        const momBonus = (match.momentum - 50) * 0.00025;
+
+        const chanceH = clamp(0.068 + diff * 1.8 + mentAtt + tac.att + (shout ? shout.att : 0) + momBonus + (match.isHome ? 0.007 : 0), 0.02, 0.16);
+        const chanceA = clamp(0.064 - diff * 1.8 + mentDef + tac.def + (shout ? shout.def : 0) - momBonus, 0.02, 0.15);
+
+        match.homePoss = clamp(Math.round(50 + (match.myPow - match.oppPow) * 0.55 + tac.poss + (match.momentum - 50) * 0.18), 26, 76);
+        match.momentum = clamp(match.momentum + (Math.random() - 0.5) * 4 + (match.homePoss - 50) * 0.06, 12, 88);
+
+        // イベント抽選（シュート・ゴール・ビッグセーブ・CK・ポスト直撃）
+        const roll = Math.random();
+        if (roll < chanceH) {
+          // 自チームの決定機！
+          const sc = pickScorer(match.tactic === 'wing');
+          const ast = pickAssister(sc);
+          const xg = 0.08 + Math.random() * 0.34;
+          match.stats.hShots++;
+          match.stats.hXg += xg;
+          match.ball.ownerSide = 'home';
+          match.ball.tx = 0.96; match.ball.ty = 0.42 + Math.random() * 0.16;
+          const finishProb = clamp(0.28 + (sc ? (sc.atk - match.oppPow) * 0.006 : 0) + (match.tactic === 'wing' ? 0.03 : 0), 0.16, 0.52);
+
+          if (Math.random() < finishProb) {
+            match.hg++;
+            match.stats.hOn++;
+            if (sc) { sc.goals++; match.playerRatings[sc.id] = (match.playerRatings[sc.id] || 6.0) + 1.1; }
+            if (ast) match.playerRatings[ast.id] = (match.playerRatings[ast.id] || 6.0) + 0.5;
+            match.momentum = clamp(match.momentum + 15, 15, 95);
+            match.statusText = '⚽ GOAL!! ' + (sc ? sc.name : '') + '！';
+            Sound.playGoal();
+            spawnGoalParticles('home');
+            const astTxt = ast ? ('（アシスト：' + ast.name + '）') : '';
+            addMatchLog(mInt, '⚽', 'GOAL!! #' + (sc ? sc.number : '?') + ' ' + (sc ? sc.name : '') + ' が決めた！' + astTxt, 'text-amber-300 font-black');
+            if (match.speed <= 4) {
+              triggerMatchBanner({ kind:'goal', player:sc, title:'⚽ GOAL!!', titleCls:'text-amber-400', main:'#' + (sc ? sc.number : '') + ' ' + (sc ? sc.name : ''), sub: ast ? ('アシスト：' + ast.name) : (tac.label + 'が炸裂！') });
+            }
+          } else if (Math.random() < 0.55) {
+            match.stats.hOn++;
+            match.stats.aSaves++;
+            if (Math.random() < 0.45) match.stats.hCk++;
+            match.statusText = '惜しい！' + (sc ? sc.name.split(' ')[0] : '') + 'の強烈シュート！';
+            addMatchLog(mInt, '🎯', (sc ? sc.name : 'FW') + ' の枠内シュート！相手GKが弾き出す！', 'text-emerald-200');
+          } else {
+            match.statusText = '枠のわずかに外…';
+            addMatchLog(mInt, '💨', (sc ? sc.name : 'FW') + ' が狙うも惜しくも枠外。', 'text-slate-400');
+          }
+        } else if (roll < chanceH + chanceA) {
+          // 相手の決定機
+          const xg = 0.08 + Math.random() * 0.32;
+          match.stats.aShots++;
+          match.stats.aXg += xg;
+          match.ball.ownerSide = 'away';
+          match.ball.tx = 0.04; match.ball.ty = 0.42 + Math.random() * 0.16;
+          const gk = state.squad[0];
+          const concedeProb = clamp(0.27 + (match.oppPow - (gk ? gk.ovr : 40)) * 0.005, 0.14, 0.48);
+
+          if (Math.random() < concedeProb) {
+            match.ag++;
+            match.stats.aOn++;
+            match.momentum = clamp(match.momentum - 14, 8, 88);
+            match.statusText = '😢 失点…立て直そう！';
+            Sound.tone(240, 0.25, 'sawtooth', 0.05);
+            spawnGoalParticles('away');
+            addMatchLog(mInt, '😢', '失点… ' + match.opp + ' にネットを揺らされた', 'text-rose-300 font-black');
+            if (match.speed <= 4) {
+              triggerMatchBanner({ kind:'concede', player:null, title:'😢 GOAL CONCEDED', titleCls:'text-rose-400', main: match.opp + ' 得点', sub:'戦術変更や指示コールで反撃しよう' });
+            }
+          } else if (Math.random() < 0.6) {
+            match.stats.aOn++;
+            match.stats.hSaves++;
+            if (gk) match.playerRatings[gk.id] = (match.playerRatings[gk.id] || 6.0) + 0.45;
+            match.momentum = clamp(match.momentum + 5, 12, 92);
+            match.statusText = '🧤 GK ' + (gk ? gk.name.split(' ')[0] : '') + ' ナイスセーブ！';
+            Sound.tone(620, 0.08, 'triangle', 0.05);
+            addMatchLog(mInt, '🧤', 'ビッグセーブ！GK ' + (gk ? gk.name : '') + ' がピンチを救う！', 'text-sky-300 font-bold');
+            if (match.speed <= 2 && Math.random() < 0.45) {
+              triggerMatchBanner({ kind:'save', player:gk, title:'🧤 BIG SAVE!!', titleCls:'text-sky-400', main:'GK #' + (gk ? gk.number : '1') + ' ' + (gk ? gk.name : ''), sub:'決定機を見事にストップ！', dur:900 });
+            }
+          } else {
+            if (Math.random() < 0.4) match.stats.aCk++;
+            addMatchLog(mInt, '🛡️', match.opp + ' の攻撃をDF陣が体を張ってブロック！', 'text-slate-400');
+          }
+        } else if (mInt % 11 === 0) {
+          // 展開の雰囲気テキスト
+          const flavor = match.momentum >= 60 ? (tac.label + 'が機能し、敵陣で試合を支配中！')
+            : match.momentum <= 40 ? ('相手に押し込まれる展開。守備集中や交代を検討しよう')
+            : ('中盤での激しい主導権争いが続いています');
+          match.statusText = flavor;
         }
         updateMatchUI();
       }
 
+      // 試合終了・延長・PK判定
       if (match.minute >= match.maxMin) {
         if (match.comp !== 'league' && match.hg === match.ag) {
           if (!match.extraTime) {
             match.extraTime = true; match.maxMin = 120;
-            addMatchLog("90' 延長戦（120分）に突入！");
+            match.statusText = '延長戦突入！';
+            addMatchLog(90, '🔥', '90分で決着つかず、延長戦（120分）に突入！', 'text-amber-300 font-black');
             Sound.playWhistle();
             return;
           }
@@ -2959,9 +3494,14 @@
         }
         match.finished = true;
         match.minute = match.maxMin;
+        match.statusText = '試合終了 ' + match.hg + ' - ' + match.ag;
         Sound.playWhistle();
-        addMatchLog(match.maxMin + "' 試合終了 " + match.hg + ' - ' + match.ag);
+        addMatchLog(match.maxMin, '🏁', '試合終了！ 最終スコア ' + match.hg + ' - ' + match.ag, 'text-white font-black');
+        // 整数に丸める
+        state.squad.forEach(p => { p.stamina = Math.round(p.stamina); });
+        syncMatchControlStyles();
         updateMatchUI();
+        renderMatchSummary();
         document.getElementById('finishMatchBtn').classList.remove('hidden');
       }
     }
@@ -2973,54 +3513,120 @@
       const w = cv.width, h = cv.height;
       ctx.clearRect(0, 0, w, h);
 
-      // 芝生ストライプ
-      for (let i = 0; i < 10; i++) {
+      // 芝生ストライプ＆ビネット
+      for (let i = 0; i < 12; i++) {
         ctx.fillStyle = i % 2 === 0 ? '#065f46' : '#047857';
-        ctx.fillRect(i * (w / 10), 0, w / 10 + 1, h);
+        ctx.fillRect(i * (w / 12), 0, w / 12 + 1, h);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+
+      // ピッチライン
+      const pad = 10;
+      ctx.strokeStyle = 'rgba(255,255,255,0.52)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
-      ctx.beginPath(); ctx.moveTo(w / 2, 8); ctx.lineTo(w / 2, h - 8); ctx.stroke();
-      ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeRect(8, h * 0.25, w * 0.12, h * 0.5);
-      ctx.strokeRect(w - 8 - w * 0.12, h * 0.25, w * 0.12, h * 0.5);
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+      ctx.beginPath(); ctx.moveTo(w / 2, pad); ctx.lineTo(w / 2, h - pad); ctx.stroke();
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.14, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, 3, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      // ペナルティエリア＆ゴールエリア
+      ctx.strokeRect(pad, h * 0.22, w * 0.14, h * 0.56);
+      ctx.strokeRect(pad, h * 0.36, w * 0.055, h * 0.28);
+      ctx.strokeRect(w - pad - w * 0.14, h * 0.22, w * 0.14, h * 0.56);
+      ctx.strokeRect(w - pad - w * 0.055, h * 0.36, w * 0.055, h * 0.28);
 
-      // ボール移動
-      match.ball.x += (match.ball.tx - match.ball.x) * 0.08;
-      match.ball.y += (match.ball.ty - match.ball.y) * 0.08;
+      // ゴールポスト＆ネット
+      const shake = match.netShake > 0 ? Math.sin(performance.now() * 0.08) * 3 * match.netShake : 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(2, h * 0.40 + shake, 8, h * 0.20);
+      ctx.strokeRect(2, h * 0.40 + shake, 8, h * 0.20);
+      ctx.fillRect(w - 10, h * 0.40 + shake, 8, h * 0.20);
+      ctx.strokeRect(w - 10, h * 0.40 + shake, 8, h * 0.20);
 
-      const shift = (match.ball.x - 0.5) * 0.18;
+      // ボール移動＆軌跡トレイル
+      if (!match.paused) {
+        match.ball.x += (match.ball.tx - match.ball.x) * 0.11;
+        match.ball.y += (match.ball.ty - match.ball.y) * 0.11;
+        match.ball.trail.push({ x: match.ball.x, y: match.ball.y });
+        if (match.ball.trail.length > 9) match.ball.trail.shift();
+      }
+
+      // 戦術・姿勢によるライン押し上げ量
+      const mentShift = match.mentality === 'att' ? 0.08 : match.mentality === 'def' ? -0.07 : 0;
+      const pressShift = match.tactic === 'press' ? 0.05 : 0;
+      const shift = (match.ball.x - 0.5) * 0.24;
       const pc = state.club.emblem.primary || '#10b981';
 
-      // 自チーム
-      match.homeDots.forEach(d => {
-        const tx = clamp(d.bx + shift, 0.04, 0.94);
-        const ty = clamp(d.by + (match.ball.y - 0.5) * 0.12, 0.06, 0.94);
-        d.x += (tx - d.x) * 0.06; d.y += (ty - d.y) * 0.06;
-        ctx.beginPath(); ctx.arc(d.x * w, d.y * h, 10, 0, Math.PI * 2);
-        ctx.fillStyle = pc; ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(d.num), d.x * w, d.y * h + 0.5);
+      // 自チーム選手＋リアルタイム体力バー
+      match.homeDots.forEach((d, idx) => {
+        const isGk = idx === 0;
+        const tx = isGk ? clamp(0.055 + (match.ball.x * 0.04), 0.04, 0.10) : clamp(d.bx + shift + mentShift + pressShift, 0.08, 0.93);
+        const ty = isGk ? clamp(0.5 + (match.ball.y - 0.5) * 0.25, 0.36, 0.64) : clamp(d.by + (match.ball.y - 0.5) * 0.14, 0.07, 0.93);
+        if (!match.paused) { d.x += (tx - d.x) * 0.065; d.y += (ty - d.y) * 0.065; }
+
+        const px = d.x * w, py = d.y * h;
+        const isHolder = match.ball.ownerSide === 'home' && match.ball.ownerIdx === idx;
+        if (isHolder) {
+          ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(251,191,36,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = isGk ? '#eab308' : pc; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(d.num), px, py + 0.5);
+
+        // 足元のミニ体力バー
+        const sp = state.squad[idx];
+        if (sp) {
+          const bw = 18, bh = 3;
+          ctx.fillStyle = 'rgba(15,23,42,0.85)';
+          ctx.fillRect(px - bw / 2, py + 12, bw, bh);
+          ctx.fillStyle = sp.stamina < 50 ? '#f43f5e' : sp.stamina < 72 ? '#fbbf24' : '#34d399';
+          ctx.fillRect(px - bw / 2, py + 12, bw * clamp(sp.stamina / 100, 0, 1), bh);
+        }
+        if (isHolder) {
+          ctx.fillStyle = 'rgba(15,23,42,0.88)';
+          ctx.fillRect(px - 24, py - 24, 48, 12);
+          ctx.fillStyle = '#fde68a'; ctx.font = 'bold 8px sans-serif';
+          ctx.fillText(d.name, px, py - 18);
+        }
       });
 
-      // 相手チーム
-      match.awayDots.forEach(d => {
-        const tx = clamp(d.bx + shift, 0.06, 0.96);
-        const ty = clamp(d.by + (match.ball.y - 0.5) * 0.12, 0.06, 0.94);
-        d.x += (tx - d.x) * 0.06; d.y += (ty - d.y) * 0.06;
-        ctx.beginPath(); ctx.arc(d.x * w, d.y * h, 10, 0, Math.PI * 2);
-        ctx.fillStyle = '#f8fafc'; ctx.fill();
+      // 相手チーム選手
+      match.awayDots.forEach((d, idx) => {
+        const isGk = idx === 0;
+        const tx = isGk ? clamp(0.945 - ((1 - match.ball.x) * 0.04), 0.90, 0.96) : clamp(d.bx + shift, 0.07, 0.92);
+        const ty = isGk ? clamp(0.5 + (match.ball.y - 0.5) * 0.25, 0.36, 0.64) : clamp(d.by + (match.ball.y - 0.5) * 0.14, 0.07, 0.93);
+        if (!match.paused) { d.x += (tx - d.x) * 0.065; d.y += (ty - d.y) * 0.065; }
+        const px = d.x * w, py = d.y * h;
+        ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = isGk ? '#94a3b8' : '#f8fafc'; ctx.fill();
         ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
         ctx.fillStyle = '#0f172a'; ctx.font = 'bold 9px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(d.num), d.x * w, d.y * h + 0.5);
+        ctx.fillText(String(d.num), px, py + 0.5);
       });
 
-      // ボール
-      ctx.beginPath(); ctx.arc(match.ball.x * w, match.ball.y * h, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#fbbf24'; ctx.fill();
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
+      // ボール残像トレイル
+      match.ball.trail.forEach((t, i) => {
+        const alpha = (i + 1) / match.ball.trail.length * 0.45;
+        ctx.beginPath(); ctx.arc(t.x * w, t.y * h, 2 + i * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251,191,36,' + alpha.toFixed(2) + ')';
+        ctx.fill();
+      });
+
+      // ボール本体
+      ctx.beginPath(); ctx.arc(match.ball.x * w, match.ball.y * h, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a'; ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      // ゴール紙吹雪パーティクル
+      match.particles.forEach(pt => {
+        ctx.globalAlpha = clamp(pt.life, 0, 1);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x * w, pt.y * h, pt.size, pt.size);
+      });
+      ctx.globalAlpha = 1;
     }
 
     function matchLoop(ts) {
@@ -3075,9 +3681,10 @@
         match.pkActive = false; match.finished = true;
         match.pkWin = pk.hScore > pk.aScore;
         match.pkText = pk.hScore + '-' + pk.aScore;
-        addMatchLog("PK戦終了 " + match.pkText + (match.pkWin ? ' 勝利！' : ' 敗退'));
+        addMatchLog(120, '🥅', 'PK戦終了 ' + match.pkText + (match.pkWin ? ' 勝利！' : ' 敗退'), 'text-amber-300 font-black');
         setTimeout(() => {
           document.getElementById('pkOverlay').classList.add('hidden'); document.getElementById('pkOverlay').classList.remove('flex');
+          renderMatchSummary();
           document.getElementById('finishMatchBtn').classList.remove('hidden');
         }, 700);
       }
@@ -3161,7 +3768,10 @@
       // 疲労・回復・オファー生成
       const medBonus = (state.facilities.medical || 1) * 4;
       state.squad.forEach((p, idx) => {
-        p.stamina = idx < 11 ? clamp(p.stamina - 10 + medBonus, 20, 100) : Math.min(100, p.stamina + 18 + medBonus);
+        const baseDrain = res.livePlayed ? 0 : 12;
+        p.stamina = idx < 11
+          ? clamp(Math.round(p.stamina - baseDrain + medBonus), 20, 100)
+          : Math.min(100, Math.round(p.stamina + 20 + medBonus));
       });
       state.trainedThisRound = false;
       state.indivTrainedIds = [];
@@ -3393,66 +4003,62 @@
         });
       };
 
-      // 試合操作
+      // 試合操作（一時停止・速度・姿勢・戦術4種・監督シャウト・スタッツ・交代）
+      document.getElementById('pauseMatchBtn').onclick = () => {
+        if (!match || match.finished || match.pkActive) return;
+        match.paused = !match.paused;
+        Sound.playClick();
+        syncMatchControlStyles();
+      };
       document.querySelectorAll('.speed-btn').forEach(b => b.onclick = () => {
         if (!match) return;
         match.speed = parseInt(b.dataset.speed, 10);
-        document.querySelectorAll('.speed-btn').forEach(x => {
-          x.className = 'speed-btn px-3 py-1.5 rounded-xl text-xs font-black ' + (x === b ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300');
-        });
+        match.paused = false;
+        Sound.playClick();
+        syncMatchControlStyles();
       });
       document.querySelectorAll('.ment-btn').forEach(b => b.onclick = () => {
         if (!match) return;
         match.mentality = b.dataset.ment;
-        document.querySelectorAll('.ment-btn').forEach(x => {
-          const base = x.dataset.ment === 'def' ? 'text-sky-300' : x.dataset.ment === 'att' ? 'text-rose-300' : 'text-white';
-          x.className = 'ment-btn px-2.5 py-1.5 rounded-xl text-xs font-black ' + (x === b ? 'bg-emerald-600 text-white' : 'bg-slate-800 ' + base);
-        });
+        Sound.playClick();
+        const mLabel = match.mentality === 'att' ? '⚔️ 総攻撃' : match.mentality === 'def' ? '🛡 守備重視' : '⚖ 標準';
+        addMatchLog(Math.floor(match.minute), '🧭', 'チーム姿勢を「' + mLabel + '」へ変更', 'text-sky-300');
+        syncMatchControlStyles();
       });
+      document.querySelectorAll('.tac-btn').forEach(b => b.onclick = () => {
+        if (!match) return;
+        match.tactic = b.dataset.tac;
+        Sound.playClick();
+        const t = TACTICS_META[match.tactic];
+        addMatchLog(Math.floor(match.minute), '📋', '戦術を「' + t.label + '（' + t.desc + '）」へ切替', 'text-cyan-300');
+        syncMatchControlStyles();
+      });
+      document.querySelectorAll('.shout-btn').forEach(b => b.onclick = () => triggerShout(b.dataset.shout));
+      document.getElementById('toggleStatsBtn').onclick = () => {
+        const box = document.getElementById('matchStatsBox');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) renderLiveStatsBox();
+      };
       document.getElementById('skipMatchBtn').onclick = () => {
         if (!match || match.finished || match.pkActive) return;
-        match.speed = 25;
+        match.paused = false;
+        match.speed = 28;
+        syncMatchControlStyles();
       };
       document.getElementById('openSubBtn').onclick = () => {
         if (!match || match.finished || match.subsLeft <= 0) return showToast('交代枠がありません', 'warning');
         const dr = document.getElementById('subDrawer');
-        const outSel = document.getElementById('subOutSelect');
-        const inSel = document.getElementById('subInSelect');
-        const form = FORMATIONS[state.formation] || FORMATIONS['4-4-2'];
-        outSel.innerHTML = state.squad.slice(0, 11).map((p, i) => {
-          const slSp = form.slots[i] ? form.slots[i].sp : getPlayerMainPos(p);
-          const fit = getPosFitInfo(p, slSp);
-          return '<option value="' + i + '">OUT [' + slSp + ':' + fit.mark + '] #' + p.number + ' ' + escapeHtml(p.name) + ' (' + p.stamina + '%)</option>';
-        }).join('');
-        const updateInOpts = () => {
-          const oi = parseInt(outSel.value, 10) || 0;
-          const slSp = form.slots[oi] ? form.slots[oi].sp : 'CMF';
-          inSel.innerHTML = state.squad.slice(11).map((p, i) => {
-            const fit = getPosFitInfo(p, slSp);
-            return '<option value="' + (i + 11) + '">IN [' + slSp + ':' + fit.mark + '] #' + p.number + ' [' + getPlayerMainPos(p) + '] ' + escapeHtml(p.name) + ' (OVR' + p.ovr + ')</option>';
-          }).join('');
-        };
-        outSel.onchange = updateInOpts;
-        updateInOpts();
+        const opening = dr.classList.contains('hidden');
         dr.classList.toggle('hidden');
-      };
-      document.getElementById('execSubBtn').onclick = () => {
-        if (!match || match.subsLeft <= 0) return;
-        const outI = parseInt(document.getElementById('subOutSelect').value, 10);
-        const inI = parseInt(document.getElementById('subInSelect').value, 10);
-        if (isNaN(outI) || isNaN(inI) || !state.squad[inI]) return;
-        const pOut = state.squad[outI], pIn = state.squad[inI];
-        state.squad[outI] = pIn; state.squad[inI] = pOut;
-        if (match.homeDots[outI]) match.homeDots[outI].num = pIn.number;
-        match.subsLeft--;
-        addMatchLog(Math.floor(match.minute) + "' 🔄 交代: " + pOut.name + ' → ' + pIn.name);
-        document.getElementById('subDrawer').classList.add('hidden');
-        updateMatchUI();
+        if (opening) {
+          match.selectedSubOut = null;
+          renderMatchSubDrawer();
+        }
       };
       document.querySelectorAll('.pk-dir-btn').forEach(b => b.onclick = () => handlePKChoice(parseInt(b.dataset.pkdir, 10)));
       document.getElementById('finishMatchBtn').onclick = () => {
         if (!match) return;
-        finalizeMatchResult({ comp:match.comp, opp:match.opp, oppLevel:match.oppLevel, hg:match.hg, ag:match.ag, isHome:match.isHome, pkWin:match.pkWin, pkText:match.pkText });
+        finalizeMatchResult({ comp:match.comp, opp:match.opp, oppLevel:match.oppLevel, hg:match.hg, ag:match.ag, isHome:match.isHome, pkWin:match.pkWin, pkText:match.pkText, livePlayed:true });
       };
 
       window.addEventListener('resize', resizePitchCanvas);
