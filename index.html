@@ -943,21 +943,29 @@
        3. トレーニング・スポンサー・施設・実績データ
     ========================================================================= */
     const TEAM_TRAININGS = [
-      { id:'atk', name:'シュート＆崩し', icon:'⚽', focus:'攻撃・技術', weights:{ atk:1.0, def:0.1, spd:0.35, tec:0.6 }, staminaCost:10 },
-      { id:'def', name:'守備ブロック', icon:'🛡️', focus:'守備・対人', weights:{ atk:0.1, def:1.0, spd:0.3, tec:0.3 }, staminaCost:9 },
-      { id:'phy', name:'フィジカル走力', icon:'⚡', focus:'速度・スタミナ', weights:{ atk:0.25, def:0.25, spd:1.0, tec:0.2 }, staminaCost:12 },
-      { id:'tec', name:'パス＆戦術', icon:'🧠', focus:'技術・判断', weights:{ atk:0.45, def:0.35, spd:0.2, tec:1.0 }, staminaCost:7 },
-      { id:'all', name:'総合紅白戦', icon:'🔥', focus:'全能力バランス', weights:{ atk:0.55, def:0.55, spd:0.5, tec:0.55 }, staminaCost:11 },
-      { id:'rest', name:'リカバリー', icon:'💚', focus:'体力大幅回復', weights:{ atk:0, def:0, spd:0, tec:0 }, staminaCost:-26 }
+      { id:'atk',      name:'シュート＆崩し',     icon:'⚽', focus:'攻◎ 技○',    weights:{ atk:1.05, def:0.10, spd:0.35, tec:0.60 }, staminaCost:10 },
+      { id:'def',      name:'守備ブロック',       icon:'🛡️', focus:'守◎ 技○',    weights:{ atk:0.10, def:1.05, spd:0.30, tec:0.35 }, staminaCost:9 },
+      { id:'phy',      name:'フィジカル走力',     icon:'⚡', focus:'速◎ 守○',    weights:{ atk:0.25, def:0.35, spd:1.05, tec:0.15 }, staminaCost:12 },
+      { id:'tec',      name:'パス＆戦術',         icon:'🧠', focus:'技◎ 攻○',    weights:{ atk:0.45, def:0.35, spd:0.20, tec:1.05 }, staminaCost:7 },
+      { id:'counter',  name:'高速カウンター',     icon:'🚀', focus:'速◎ 攻◎',    weights:{ atk:0.85, def:0.15, spd:0.95, tec:0.30 }, staminaCost:11 },
+      { id:'press',    name:'ハイプレス連係',     icon:'🔥', focus:'守◎ 速◎',    weights:{ atk:0.25, def:0.85, spd:0.85, tec:0.25 }, staminaCost:13 },
+      { id:'wingplay', name:'サイド突破＆クロス', icon:'🪽', focus:'技◎ 速○ 攻○', weights:{ atk:0.65, def:0.10, spd:0.75, tec:0.80 }, staminaCost:10 },
+      { id:'setpiece', name:'セットプレー特訓',   icon:'🎯', focus:'攻○ 守○ 軽負荷', weights:{ atk:0.65, def:0.65, spd:0.10, tec:0.55 }, staminaCost:5 },
+      { id:'all',      name:'総合紅白戦',         icon:'🏟️', focus:'全能力バランス', weights:{ atk:0.55, def:0.55, spd:0.55, tec:0.55 }, staminaCost:11 },
+      { id:'rest',     name:'リカバリー',         icon:'💚', focus:'全員体力+28%', weights:{ atk:0, def:0, spd:0, tec:0 }, staminaCost:-28 }
     ];
 
     const INDIV_TRAININGS = [
-      { id:'i_sho', name:'シュート特訓', icon:'🎯', weights:{ atk:2.4, def:0.2, spd:0.6, tec:1.0 }, cost:25 },
-      { id:'i_def', name:'1対1守備塾', icon:'🧱', weights:{ atk:0.2, def:2.5, spd:0.7, tec:0.6 }, cost:25 },
-      { id:'i_spd', name:'スプリント', icon:'💨', weights:{ atk:0.6, def:0.5, spd:2.6, tec:0.4 }, cost:25 },
-      { id:'i_tec', name:'ボールマスタリー', icon:'🪄', weights:{ atk:0.8, def:0.4, spd:0.4, tec:2.6 }, cost:25 },
-      { id:'i_camp', name:'集中覚醒キャンプ', icon:'🌟', weights:{ atk:1.6, def:1.6, spd:1.5, tec:1.6 }, cost:65 },
-      { id:'i_care', name:'個別コンディショニング', icon:'🩹', weights:{ atk:0, def:0, spd:0, tec:0 }, cost:15, staminaHeal:35 }
+      { id:'i_sho',    name:'シュート特訓',       icon:'🎯', focus:'攻◎◎ 技○',    weights:{ atk:2.5, def:0.1, spd:0.5, tec:0.9 }, cost:25 },
+      { id:'i_def',    name:'1対1守備塾',         icon:'🧱', focus:'守◎◎ 速○',    weights:{ atk:0.1, def:2.6, spd:0.7, tec:0.5 }, cost:25 },
+      { id:'i_spd',    name:'スプリント走',       icon:'💨', focus:'速◎◎ 攻○',    weights:{ atk:0.6, def:0.4, spd:2.7, tec:0.4 }, cost:25 },
+      { id:'i_tec',    name:'ボールマスタリー',   icon:'🪄', focus:'技◎◎ 攻○',    weights:{ atk:0.7, def:0.3, spd:0.4, tec:2.7 }, cost:25 },
+      { id:'i_drib',   name:'ドリブル突破',       icon:'🌀', focus:'速◎ 技◎ 攻○', weights:{ atk:1.1, def:0.1, spd:1.8, tec:1.8 }, cost:32 },
+      { id:'i_pass',   name:'キラーパス＆視野',   icon:'📐', focus:'技◎◎ 攻○ 守○', weights:{ atk:1.1, def:0.6, spd:0.3, tec:2.1 }, cost:32 },
+      { id:'i_gk',     name:'GK反応＆守備統率',   icon:'🧤', focus:'GK特化 守◎◎', weights:{ atk:0.1, def:2.8, spd:0.4, tec:1.2 }, cost:28 },
+      { id:'i_aerial', name:'空中戦＆フィジカル', icon:'🦅', focus:'攻◎ 守◎ 速○', weights:{ atk:1.6, def:1.6, spd:0.9, tec:0.2 }, cost:32 },
+      { id:'i_camp',   name:'集中覚醒キャンプ',   icon:'🌟', focus:'全能力大幅UP', weights:{ atk:1.6, def:1.6, spd:1.6, tec:1.6 }, cost:65 },
+      { id:'i_care',   name:'個別コンディショニング', icon:'🩹', focus:'体力+38%回復', weights:{ atk:0, def:0, spd:0, tec:0 }, cost:15, staminaHeal:38 }
     ];
 
     const SPONSOR_POOL = [
@@ -2232,6 +2240,140 @@
     /* =========================================================================
        10. トレーニングタブ（個人トレ＋チームトレ＋成長レポート＋ユース昇格）
     ========================================================================= */
+    function getPosStatWeights(mainPos) {
+      const map = {
+        GK:  { atk:0.08, def:0.58, spd:0.12, tec:0.22 },
+        CB:  { atk:0.10, def:0.54, spd:0.18, tec:0.18 },
+        SB:  { atk:0.14, def:0.34, spd:0.32, tec:0.20 },
+        WB:  { atk:0.20, def:0.26, spd:0.30, tec:0.24 },
+        DMF: { atk:0.16, def:0.34, spd:0.18, tec:0.32 },
+        CMF: { atk:0.22, def:0.22, spd:0.20, tec:0.36 },
+        OMF: { atk:0.32, def:0.10, spd:0.20, tec:0.38 },
+        SH:  { atk:0.24, def:0.14, spd:0.30, tec:0.32 },
+        WG:  { atk:0.34, def:0.06, spd:0.34, tec:0.26 },
+        CF:  { atk:0.52, def:0.08, spd:0.22, tec:0.18 }
+      };
+      return map[mainPos] || map.CMF;
+    }
+
+    function getRecommendedIndivTrainings(player) {
+      if (!player) return [];
+      const mp = getPlayerMainPos(player);
+      const recs = [];
+      if (player.stamina < 65) {
+        recs.push({ id:'i_care', reason:'体力が' + player.stamina + '%まで低下中！まず回復が最優先' });
+      }
+      const posMap = {
+        GK:  [
+          { id:'i_gk',   reason:'GK本職に最適！守備とビルドアップ技術が効率よく伸びる' },
+          { id:'i_def',  reason:'シュートストップの基礎守備力を重点強化' }
+        ],
+        CB:  [
+          { id:'i_def',    reason:'CBの要である対人守備力を最速で底上げ' },
+          { id:'i_aerial', reason:'空中戦の強さとセットプレー得点力を同時強化' }
+        ],
+        SB:  [
+          { id:'i_spd',  reason:'サイドの上下動に効くスピードを強化' },
+          { id:'i_def',  reason:'相手ウイングを封じる1対1の守備力を強化' }
+        ],
+        WB:  [
+          { id:'i_drib', reason:'サイド突破の速度＆技術がWBのOVRに直結' },
+          { id:'i_spd',  reason:'攻守の切り替えを支える走力を特訓' }
+        ],
+        DMF: [
+          { id:'i_pass', reason:'中盤の底から試合を組み立てるパス＆守備を強化' },
+          { id:'i_def',  reason:'バイタルエリアを制圧するボール奪取力を向上' }
+        ],
+        CMF: [
+          { id:'i_pass', reason:'中盤の心臓として展開力と総合力を底上げ' },
+          { id:'i_tec',  reason:'CMFで最も重要な技術値を集中的に伸ばす' }
+        ],
+        OMF: [
+          { id:'i_pass', reason:'決定機を生み出す技術＆攻撃力が大きく成長' },
+          { id:'i_drib', reason:'バイタルを切り裂くドリブル＆スピードを強化' }
+        ],
+        SH:  [
+          { id:'i_drib', reason:'サイドの打開力（速度・技術・攻撃）をバランス良く強化' },
+          { id:'i_pass', reason:'高精度クロスとチャンスメイク力を磨く' }
+        ],
+        WG:  [
+          { id:'i_drib', reason:'ウイング最強メニュー！突破力と決定力を同時強化' },
+          { id:'i_spd',  reason:'縦への爆発的なスピードで相手DFを置き去りに' }
+        ],
+        CF:  [
+          { id:'i_sho',    reason:'ストライカーの生命線である攻撃力を最優先強化' },
+          { id:'i_aerial', reason:'フィジカルと競り合いを磨き万能FWへ育成' }
+        ]
+      };
+      (posMap[mp] || posMap.CMF).forEach(r => recs.push(r));
+
+      // 高素質の若手なら覚醒キャンプもおすすめ
+      const room = potToMaxOvr(player.potential) - player.ovr;
+      if (player.age <= 22 && room >= 8 && player.potential >= 3.5) {
+        recs.push({ id:'i_camp', reason:'伸びしろ大（上限' + potToMaxOvr(player.potential) + '）！集中キャンプで一気に覚醒' });
+      }
+      // 重複排除して最大3件
+      const seen = new Set();
+      return recs.filter(r => { if (seen.has(r.id)) return false; seen.add(r.id); return true; }).slice(0, 3);
+    }
+
+    function getTeamTrainAffinity(player, menu) {
+      if (!player || !menu) return { score:0, label:'普通', mark:'△', cls:'bg-slate-800 text-slate-400 border-slate-700' };
+      if (menu.id === 'rest') {
+        if (player.stamina < 65) return { score:99, label:'要休養', mark:'◎', cls:'bg-emerald-500/20 text-emerald-300 border-emerald-400/60' };
+        if (player.stamina < 82) return { score:60, label:'回復', mark:'○', cls:'bg-sky-500/20 text-sky-300 border-sky-400/50' };
+        return { score:20, label:'元気', mark:'△', cls:'bg-slate-800 text-slate-400 border-slate-700' };
+      }
+      const pw = getPosStatWeights(getPlayerMainPos(player));
+      const mw = menu.weights || {};
+      const dot = (pw.atk * (mw.atk || 0)) + (pw.def * (mw.def || 0)) + (pw.spd * (mw.spd || 0)) + (pw.tec * (mw.tec || 0));
+      if (dot >= 0.72) return { score:dot, label:'ベスト', mark:'◎', cls:'bg-emerald-500/25 text-emerald-300 border-emerald-400/70' };
+      if (dot >= 0.50) return { score:dot, label:'相性良', mark:'○', cls:'bg-sky-500/20 text-sky-300 border-sky-400/60' };
+      return { score:dot, label:'普通', mark:'△', cls:'bg-slate-800 text-slate-400 border-slate-700' };
+    }
+
+    function getBestTeamTrainForPlayer(player) {
+      if (!player) return TEAM_TRAININGS[0];
+      if (player.stamina < 60) return TEAM_TRAININGS.find(m => m.id === 'rest');
+      let best = TEAM_TRAININGS[0], bestS = -1;
+      TEAM_TRAININGS.forEach(m => {
+        if (m.id === 'rest') return;
+        const s = getTeamTrainAffinity(player, m).score;
+        if (s > bestS) { bestS = s; best = m; }
+      });
+      return best;
+    }
+
+    function getRecommendedTeamTraining() {
+      const starters = state.squad.slice(0, Math.min(11, state.squad.length));
+      if (!starters.length) return { id:'all', reason:'全能力をバランスよく強化できます' };
+      const avgSta = Math.round(starters.reduce((a, p) => a + p.stamina, 0) / starters.length);
+      const lowStaCnt = starters.filter(p => p.stamina < 60).length;
+      if (avgSta < 68 || lowStaCnt >= 3) {
+        return { id:'rest', reason:'スタメン平均体力' + avgSta + '%（疲労' + lowStaCnt + '人）！まずはリカバリーが最優先です' };
+      }
+      if (avgSta < 78) {
+        return { id:'setpiece', reason:'少し疲労気味（平均' + avgSta + '%）。低負荷なセットプレー特訓がおすすめ' };
+      }
+      // フォーメーション傾向＆スタメンの弱点ステータスでおすすめ診断
+      const field = starters.slice(1);
+      const avgAtk = field.reduce((a, p) => a + p.atk, 0) / Math.max(1, field.length);
+      const avgDef = field.reduce((a, p) => a + p.def, 0) / Math.max(1, field.length);
+      const avgSpd = field.reduce((a, p) => a + p.spd, 0) / Math.max(1, field.length);
+      const avgTec = field.reduce((a, p) => a + p.tec, 0) / Math.max(1, field.length);
+      const form = FORMATIONS[state.formation] || FORMATIONS['4-4-2'];
+
+      const stats = [
+        { k:'atk', v:avgAtk, id: form.style === 'att' ? 'counter' : 'atk', msg:'スタメンの攻撃面を底上げし得点力アップ！' },
+        { k:'def', v:avgDef, id: form.style === 'def' ? 'def' : 'press',   msg:'守備組織を強化して失点を減らしましょう！' },
+        { k:'spd', v:avgSpd, id: form.style === 'att' ? 'wingplay' : 'phy', msg:'走力・スピード不足を解消して試合終盤に強く！' },
+        { k:'tec', v:avgTec, id: 'tec',                                     msg:'パス＆技術を底上げしてポゼッションを安定！' }
+      ].sort((a, b) => a.v - b.v);
+
+      const weakest = stats[0];
+      return { id:weakest.id, reason: form.label + 'の戦力分析：' + weakest.msg };
+    }
+
     function estimateGrowthProb(p, isIndiv) {
       const maxOvr = potToMaxOvr(p.potential || 3.0);
       const room = Math.max(0, maxOvr - p.ovr);
@@ -2269,7 +2411,28 @@
       if (!selectedIndivPlayerId && state.squad.length) selectedIndivPlayerId = state.squad[0].id;
       const selPlayer = state.squad.find(p => p.id === selectedIndivPlayerId) || state.squad[0];
       const selIndivMenu = INDIV_TRAININGS.find(m => m.id === selectedIndivTrainId) || INDIV_TRAININGS[0];
-      const selTeamMenu = TEAM_TRAININGS.find(m => m.id === selectedTeamTrainId) || TEAM_TRAININGS[4];
+      const selTeamMenu = TEAM_TRAININGS.find(m => m.id === selectedTeamTrainId) || TEAM_TRAININGS[8];
+
+      // 個人トレおすすめ算出
+      const indivRecs = getRecommendedIndivTrainings(selPlayer);
+      const indivRecIds = indivRecs.map(r => r.id);
+      const topIndivRec = indivRecs[0];
+      const topIndivMenu = topIndivRec ? INDIV_TRAININGS.find(m => m.id === topIndivRec.id) : null;
+
+      // 今節まだ未特訓の「おすすめ育成選手」TOP3（伸びしろ＆成長率順）
+      const recPlayers = state.squad
+        .filter(p => !(state.indivTrainedIds || []).includes(p.id))
+        .slice()
+        .sort((a, b) => {
+          const sa = (potToMaxOvr(a.potential) - a.ovr) * 1.4 + estimateGrowthProb(a, true) * 20;
+          const sb = (potToMaxOvr(b.potential) - b.ovr) * 1.4 + estimateGrowthProb(b, true) * 20;
+          return sb - sa;
+        })
+        .slice(0, 3);
+
+      // チームトレおすすめ算出
+      const teamRec = getRecommendedTeamTraining();
+      const teamRecMenu = TEAM_TRAININGS.find(m => m.id === teamRec.id) || TEAM_TRAININGS[0];
 
       // 成長レポートカード
       let reportHtml = '';
@@ -2296,20 +2459,61 @@
           + '</div></div>';
       }
 
-      // チーム練習予測（上位6人）
-      const previewList = state.squad.slice().sort((a, b) => estimateGrowthProb(b, false) - estimateGrowthProb(a, false)).slice(0, 6);
-      const previewHtml = selTeamMenu.id === 'rest'
-        ? '<div class="text-xs text-emerald-300 font-bold">全選手の体力が +26% 回復します。</div>'
-        : '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' + previewList.map(p => {
-            const pct = Math.round(estimateGrowthProb(p, false) * 100);
-            return '<div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2 text-xs">'
-              + '<span class="truncate font-bold text-white">#' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + ' <span class="text-[10px] font-normal text-slate-400 tabular-nums">' + p.age + '歳</span></span>'
-              + '<span class="font-black text-cyan-300 tabular-nums shrink-0">' + pct + '%</span></div>';
-          }).join('') + '</div>';
+      // チーム練習の選手別相性＆おすすめプレビュー（全選手の中から相性＆成長率順で上位8名表示）
+      const previewList = state.squad.slice().sort((a, b) => {
+        const affA = getTeamTrainAffinity(a, selTeamMenu).score;
+        const affB = getTeamTrainAffinity(b, selTeamMenu).score;
+        if (selTeamMenu.id === 'rest') return a.stamina - b.stamina;
+        return (affB * 0.6 + estimateGrowthProb(b, false) * 0.4) - (affA * 0.6 + estimateGrowthProb(a, false) * 0.4);
+      }).slice(0, 8);
+
+      const previewHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' + previewList.map(p => {
+        const aff = getTeamTrainAffinity(p, selTeamMenu);
+        const bestM = getBestTeamTrainForPlayer(p);
+        const pct = Math.round(estimateGrowthProb(p, false) * 100);
+        const isBestMatch = bestM.id === selTeamMenu.id;
+        return '<div class="p-2 rounded-xl bg-slate-950/75 border ' + (aff.mark === '◎' ? 'border-emerald-500/40' : 'border-slate-800') + ' flex items-center justify-between gap-2 text-xs">'
+          + '<div class="min-w-0 flex items-center gap-1.5">'
+          + '<span class="px-1.5 py-0.5 rounded border text-[10px] font-black shrink-0 ' + aff.cls + '">' + aff.mark + '</span>'
+          + getPosBadge(getPlayerMainPos(p))
+          + '<div class="min-w-0"><div class="truncate font-bold text-white">#' + p.number + ' ' + escapeHtml(p.name.split(' ')[0]) + ' <span class="text-[10px] font-normal text-slate-400 tabular-nums">' + p.age + '歳</span></div>'
+          + '<div class="text-[10px] ' + (isBestMatch ? 'text-emerald-300 font-bold' : 'text-slate-400') + ' truncate">' + (isBestMatch ? '⭐ この練習が最適！' : ('推奨：' + bestM.icon + bestM.name)) + '</div></div></div>'
+          + '<div class="text-right shrink-0 tabular-nums">'
+          + (selTeamMenu.id === 'rest'
+              ? '<div class="font-black text-emerald-400">' + p.stamina + '%→' + Math.min(100, p.stamina + 28) + '%</div>'
+              : '<div class="font-black text-cyan-300">' + pct + '%</div><div class="text-[9px] text-slate-400">体力' + p.stamina + '%</div>')
+          + '</div></div>';
+      }).join('') + '</div>';
 
       const indivChance = selPlayer ? Math.round(estimateGrowthProb(selPlayer, true) * 100) : 0;
       const alreadyIndiv = selPlayer && (state.indivTrainedIds || []).includes(selPlayer.id);
       const indivDisabled = !selPlayer || alreadyIndiv || usedIndiv >= maxIndiv || state.funds < selIndivMenu.cost;
+
+      // おすすめ育成選手チップ
+      const recPlayersHtml = recPlayers.length ? (
+        '<div class="flex flex-wrap items-center gap-1.5 text-[10px]">'
+        + '<span class="font-black text-amber-300">⭐ 優先育成おすすめ：</span>'
+        + recPlayers.map(rp => {
+            const rBest = getRecommendedIndivTrainings(rp)[0];
+            const rMenu = rBest ? INDIV_TRAININGS.find(m => m.id === rBest.id) : null;
+            const active = selPlayer && selPlayer.id === rp.id;
+            return '<button data-pickp="' + rp.id + '" data-pickm="' + (rMenu ? rMenu.id : '') + '" class="rec-player-pick px-2 py-1 rounded-xl border font-black transition ' + (active ? 'bg-cyan-500/25 border-cyan-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400') + '">'
+              + '[' + getPlayerMainPos(rp) + '] ' + escapeHtml(rp.name.split(' ')[0]) + '(' + rp.age + '歳) '
+              + '<span class="text-cyan-300">→' + (rMenu ? rMenu.icon + rMenu.name : '') + '</span></button>';
+          }).join('')
+        + '</div>'
+      ) : '';
+
+      // 選択選手へのおすすめガイドバナー
+      const indivGuideHtml = (selPlayer && topIndivMenu) ? (
+        '<div class="p-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">'
+        + '<div class="min-w-0 flex-1"><div class="font-black text-amber-300">💡 ' + escapeHtml(selPlayer.name.split(' ')[0]) + '（' + getPlayerMainPos(selPlayer) + '）へのおすすめ：' + topIndivMenu.icon + ' ' + topIndivMenu.name + '</div>'
+        + '<div class="text-[10px] text-slate-300 mt-0.5">' + escapeHtml(topIndivRec.reason) + '</div></div>'
+        + (selectedIndivTrainId !== topIndivMenu.id
+            ? '<button id="applyIndivRecBtn" data-it="' + topIndivMenu.id + '" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black">これを選ぶ</button>'
+            : '<span class="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black">✓ 選択中</span>')
+        + '</div>'
+      ) : '';
 
       container.innerHTML = '<div class="space-y-4">'
         + '<div class="glass-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">'
@@ -2317,38 +2521,63 @@
         + '<span class="font-bold text-slate-400">練習場Lv.' + state.facilities.training + '（個人トレ枠 ' + maxIndiv + '人）</span>'
         + '</div>'
         + reportHtml
-        // 個人特別トレーニング
+        // 個人特別トレーニング（10種＋おすすめ）
         + '<div class="glass-card rounded-3xl p-4 space-y-3 border border-cyan-500/30">'
         + '<div class="flex flex-wrap items-center justify-between gap-2">'
-        + '<h2 class="text-base font-black text-white">🎯 個人特別トレーニング</h2>'
+        + '<h2 class="text-base font-black text-white">🎯 個人特別トレーニング（全10種）</h2>'
         + '<span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-black tabular-nums">今節枠 ' + usedIndiv + '/' + maxIndiv + '人</span>'
         + '</div>'
+        + recPlayersHtml
         + '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">'
         + '<select id="indivPlayerSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white">'
         + state.squad.map(p => '<option value="' + p.id + '" ' + (selPlayer && p.id === selPlayer.id ? 'selected' : '') + '>#' + p.number + ' [' + getPlayerMainPos(p) + '] ' + escapeHtml(p.name) + '・' + p.age + '歳 (OVR' + p.ovr + ' / ★' + p.potential.toFixed(1) + ')' + ((state.indivTrainedIds || []).includes(p.id) ? ' ✓済' : '') + '</option>').join('')
         + '</select>'
         + '<div class="flex items-center gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">'
         + (selPlayer ? '<div class="w-11 h-11 shrink-0">' + generatePlayerFaceSVG(selPlayer, state.club.emblem, 44) + '</div>' : '')
-        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white flex items-center gap-1">' + getPosBadge(getPlayerMainPos(selPlayer)) + ' OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5 flex items-center gap-2 flex-wrap">' + renderStarsHTML(selPlayer, true) + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + (selPlayer.age <= 21 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : selPlayer.age >= 30 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-300 border-slate-700') + '">' + selPlayer.age + '歳</span></div><div class="mt-1">' + renderAptitudeChips(selPlayer, 4) + '</div></div>' : '')
+        + (selPlayer ? '<div class="min-w-0 flex-1"><div class="flex items-center justify-between text-xs"><span class="font-black text-white flex items-center gap-1">' + getPosBadge(getPlayerMainPos(selPlayer)) + ' OVR ' + selPlayer.ovr + ' → 上限 ' + potToMaxOvr(selPlayer.potential) + '</span><span class="font-black text-cyan-300 tabular-nums">成長率 ' + indivChance + '%</span></div><div class="mt-0.5 flex items-center gap-2 flex-wrap">' + renderStarsHTML(selPlayer, true) + '<span class="px-1.5 rounded border text-[10px] font-black tabular-nums ' + (selPlayer.age <= 21 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : selPlayer.age >= 30 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-slate-800 text-slate-300 border-slate-700') + '">' + selPlayer.age + '歳</span><span class="text-[10px] ' + (selPlayer.stamina < 65 ? 'text-rose-400 font-black' : 'text-slate-400') + '">体力' + selPlayer.stamina + '%</span></div><div class="mt-1">' + renderAptitudeChips(selPlayer, 4) + '</div></div>' : '')
         + '</div></div>'
-        + '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'
-        + INDIV_TRAININGS.map(m => '<button data-it="' + m.id + '" class="indiv-menu-btn p-2.5 rounded-xl border text-left transition ' + (m.id === selectedIndivTrainId ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600') + '">'
-            + '<div class="text-xs font-black">' + m.icon + ' ' + m.name + '</div>'
-            + '<div class="text-[10px] text-amber-400 font-bold mt-0.5 tabular-nums">費用 ' + formatMoney(m.cost) + '</div></button>').join('')
+        + indivGuideHtml
+        + '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">'
+        + INDIV_TRAININGS.map(m => {
+            const recRank = indivRecIds.indexOf(m.id);
+            const isTopRec = recRank === 0;
+            const isSubRec = recRank > 0;
+            return '<button data-it="' + m.id + '" class="indiv-menu-btn relative p-2.5 rounded-xl border text-left transition ' + (m.id === selectedIndivTrainId ? 'bg-cyan-500/20 border-cyan-400 text-white shadow' : isTopRec ? 'bg-amber-500/10 border-amber-400/60 text-slate-100 hover:border-amber-300' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600') + '">'
+              + (isTopRec ? '<span class="absolute -top-2 right-1.5 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black shadow">⭐一押し</span>'
+                : isSubRec ? '<span class="absolute -top-2 right-1.5 px-1.5 py-0.2 rounded-full bg-cyan-500 text-slate-950 text-[9px] font-black">おすすめ</span>' : '')
+              + '<div class="text-xs font-black truncate">' + m.icon + ' ' + m.name + '</div>'
+              + '<div class="text-[10px] text-cyan-300 font-bold mt-0.5 truncate">' + m.focus + '</div>'
+              + '<div class="text-[10px] text-amber-400 font-bold mt-0.5 tabular-nums">' + formatMoney(m.cost) + '</div></button>';
+          }).join('')
         + '</div>'
         + '<button id="runIndivBtn" ' + (indivDisabled ? 'disabled' : '') + ' class="w-full py-2.5 rounded-2xl text-xs font-black transition ' + (indivDisabled ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'btn-primary text-white') + '">'
         + (usedIndiv >= maxIndiv ? '今節の個人枠を使い切りました' : alreadyIndiv ? 'この選手は今節実施済み' : state.funds < selIndivMenu.cost ? '資金不足' : (selPlayer.name + ' に「' + selIndivMenu.name + '」を実施（' + formatMoney(selIndivMenu.cost) + '）'))
         + '</button></div>'
-        // チームトレーニング
+        // チームトレーニング（10種＋チーム診断おすすめ＋選手別相性）
         + '<div class="glass-card rounded-3xl p-4 space-y-3">'
-        + '<div class="flex items-center justify-between"><h2 class="text-base font-black text-white">🏋️ チーム全体トレーニング</h2>'
+        + '<div class="flex items-center justify-between"><h2 class="text-base font-black text-white">🏋️ チーム全体トレーニング（全10種）</h2>'
         + '<span class="text-xs font-bold ' + (state.trainedThisRound ? 'text-slate-400' : 'text-emerald-400') + '">' + (state.trainedThisRound ? '今節完了' : '実行可能') + '</span></div>'
-        + '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">'
-        + TEAM_TRAININGS.map(m => '<button data-tt="' + m.id + '" class="team-menu-btn p-2.5 rounded-xl border text-left transition ' + (m.id === selectedTeamTrainId ? 'bg-emerald-500/20 border-emerald-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-300') + '">'
-            + '<div class="text-xs font-black">' + m.icon + ' ' + m.name + '</div>'
-            + '<div class="text-[10px] text-slate-400 mt-0.5">' + m.focus + '</div></button>').join('')
+        + '<div class="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">'
+        + '<div class="min-w-0 flex-1"><div class="font-black text-emerald-300">💡 今のチームにおすすめ：' + teamRecMenu.icon + ' ' + teamRecMenu.name + '</div>'
+        + '<div class="text-[10px] text-slate-300 mt-0.5">' + escapeHtml(teamRec.reason) + '</div></div>'
+        + (selectedTeamTrainId !== teamRecMenu.id
+            ? '<button id="applyTeamRecBtn" data-tt="' + teamRecMenu.id + '" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black">これを選ぶ</button>'
+            : '<span class="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black">✓ 選択中</span>')
         + '</div>'
-        + '<div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3 space-y-2"><div class="text-[11px] font-black text-slate-300">📊 伸びやすい選手プレビュー（上位6名）</div>' + previewHtml + '</div>'
+        + '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">'
+        + TEAM_TRAININGS.map(m => {
+            const isRec = m.id === teamRec.id;
+            const staTxt = m.staminaCost < 0 ? ('体力+' + Math.abs(m.staminaCost) + '%') : ('体力-' + m.staminaCost + '%');
+            return '<button data-tt="' + m.id + '" class="team-menu-btn relative p-2.5 rounded-xl border text-left transition ' + (m.id === selectedTeamTrainId ? 'bg-emerald-500/20 border-emerald-400 text-white shadow' : isRec ? 'bg-emerald-500/10 border-emerald-400/60 text-slate-100' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600') + '">'
+              + (isRec ? '<span class="absolute -top-2 right-1.5 px-1.5 py-0.2 rounded-full bg-emerald-400 text-slate-950 text-[9px] font-black shadow">⭐おすすめ</span>' : '')
+              + '<div class="text-xs font-black truncate">' + m.icon + ' ' + m.name + '</div>'
+              + '<div class="text-[10px] text-emerald-300 font-bold mt-0.5 truncate">' + m.focus + '</div>'
+              + '<div class="text-[9px] ' + (m.staminaCost < 0 ? 'text-emerald-400' : 'text-slate-400') + ' mt-0.5 tabular-nums">' + staTxt + '</div></button>';
+          }).join('')
+        + '</div>'
+        + '<div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3 space-y-2">'
+        + '<div class="flex flex-wrap items-center justify-between gap-1 text-[11px]"><span class="font-black text-slate-200">📊 「' + selTeamMenu.name + '」選手別相性＆おすすめ（上位8名）</span><span class="text-[10px] text-slate-400">◎ベスト / ○相性良 / △普通</span></div>'
+        + previewHtml + '</div>'
         + '<button id="runTeamBtn" ' + (state.trainedThisRound ? 'disabled' : '') + ' class="w-full py-3 rounded-2xl text-sm font-black transition ' + (state.trainedThisRound ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'btn-gold text-slate-950') + '">'
         + (state.trainedThisRound ? '今節のチーム練習は完了済み（試合後にリセット）' : ('「' + selTeamMenu.name + '」を全員で実施'))
         + '</button></div>'
@@ -2364,6 +2593,16 @@
       const clearBtn = document.getElementById('clearRepBtn');
       if (clearBtn) clearBtn.onclick = () => { state.lastTrainingReport = null; renderAll(); };
       document.getElementById('indivPlayerSelect').onchange = (e) => { selectedIndivPlayerId = e.target.value; renderAll(); };
+      document.querySelectorAll('.rec-player-pick').forEach(b => b.onclick = () => {
+        Sound.playClick();
+        selectedIndivPlayerId = b.dataset.pickp;
+        if (b.dataset.pickm) selectedIndivTrainId = b.dataset.pickm;
+        renderAll();
+      });
+      const applyIndivBtn = document.getElementById('applyIndivRecBtn');
+      if (applyIndivBtn) applyIndivBtn.onclick = () => { Sound.playClick(); selectedIndivTrainId = applyIndivBtn.dataset.it; renderAll(); };
+      const applyTeamBtn = document.getElementById('applyTeamRecBtn');
+      if (applyTeamBtn) applyTeamBtn.onclick = () => { Sound.playClick(); selectedTeamTrainId = applyTeamBtn.dataset.tt; renderAll(); };
       document.querySelectorAll('.indiv-menu-btn').forEach(b => b.onclick = () => { Sound.playClick(); selectedIndivTrainId = b.dataset.it; renderAll(); });
       document.querySelectorAll('.team-menu-btn').forEach(b => b.onclick = () => { Sound.playClick(); selectedTeamTrainId = b.dataset.tt; renderAll(); });
 
